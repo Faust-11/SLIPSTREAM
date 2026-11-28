@@ -172,7 +172,10 @@
   margin: 0 auto;
   padding-block: 12px;
   list-style: none;
+  /* Лише вбік (29.11): overflow-x: auto робить прокручуваною й вертикаль — на телефоні ряд «їздив» угору-вниз під пальцем. */
   overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
   scrollbar-width: none;
 }
 .nb-toc a {

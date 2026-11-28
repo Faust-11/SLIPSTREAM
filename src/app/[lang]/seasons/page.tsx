@@ -154,10 +154,6 @@ export default async function SeasonsPage({ params }: Props) {
             <li>
               <b className="num">{data.facts.champions}</b> <span>{plural(data.facts.champions, lang, t.facts.champions)}</span>
             </li>
-            <li>
-              <b className="num">{data.facts.maxTitles}</b>{" "}
-              <span>{fill(plural(data.facts.maxTitles, lang, t.facts.titles), { names: data.facts.maxTitleHolders.join(", ") })}</span>
-            </li>
           </ul>
         </div>
       </section>

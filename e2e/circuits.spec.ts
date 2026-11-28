@@ -212,3 +212,10 @@ test("схема горизонтальна й займає ширину; на 7
     if (width === 768) expect(box.width / col.width, slug).toBeGreaterThan(0.95);
   }
 });
+
+test("29.11: Лусаїл (Гран-прі Катару) — фото траси з автором і ліцензією", async ({ page }) => {
+  await page.goto("/uk/circuits/losail");
+  await expect(page.locator(".ct-hero")).toHaveClass(/has-photo/);
+  await expect(page.locator(".ct-hero img").first()).toHaveAttribute("src", /losail-hero/);
+  await expect(page.locator("body")).toContainText("Dmitry Racer");
+});

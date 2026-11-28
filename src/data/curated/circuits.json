@@ -705,6 +705,7 @@
    "uk": "Лусаїл",
    "en": "Lusail",
    "wiki": "Lusail International Circuit",
+   "file": "WTCC 2016, Qatar.jpg",
    "rejected": [
     {
      "file": "Qatar GP 2021. Pol Espargaro y Stefan Bradl en carrera - 51079776027.jpg",
@@ -714,6 +715,17 @@
    "short": {
     "uk": "Лусаїл",
     "en": "Lusail"
+   },
+   "hero": {
+    "src": "/img/circuits/losail-hero-1280.webp",
+    "srcSet": "/img/circuits/losail-hero-1280.webp 1280w, /img/circuits/losail-hero-800.webp 800w, /img/circuits/losail-hero-480.webp 480w",
+    "width": 1280,
+    "height": 720
+   },
+   "credit": {
+    "page": "https://commons.wikimedia.org/wiki/File:WTCC_2016%2C_Qatar.jpg",
+    "author": "Dmitry Racer",
+    "license": "CC BY-SA 4.0"
    }
   },
   "madring": {

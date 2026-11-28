@@ -481,7 +481,6 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
                     style={last.photo.focus ? { objectPosition: last.photo.focus } : undefined}
                   />
                 )}
-                {last.date && <span className="hm-stamp hm-stamp-fin">{fill(t.lastFinish, { date: dayFmt[lang].format(utc(last.date)) })}</span>}
                 <div className="hm-banner-label">
                   <div>
                     <div className="hm-eyebrow">
@@ -492,11 +491,8 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
                       <a href={path(`/seasons/${last.year}/${last.round}`)}>{last.gp}</a>
                     </h2>
                   </div>
-                  {last.laps !== null && (
-                    <span className="hm-chip">
-                      {last.place} · {fill(plural(last.laps, lang, t.laps), { n: last.laps })}
-                    </span>
-                  )}
+                  {/* 29.11 (рішення користувача): сіру плашку «Фініш · дата» прибрано, дата — на жовтій замість «траса · кола». */}
+                  {last.date && <span className="hm-chip">{dayFmt[lang].format(utc(last.date))}</span>}
                 </div>
               </div>
               <ol className="hm-podium">
