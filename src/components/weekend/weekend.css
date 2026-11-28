@@ -1,0 +1,109 @@
+/* Результати сесій і коротка погода: сторінка уікенду та блок «Вікенд» сторінки гонки. */
+.wk-wx {
+  display: block;
+  min-block-size: 1.45em;
+  font-size: 14px;
+  color: var(--ink-soft);
+}
+.wk-wx b {
+  color: var(--ink);
+}
+.wk-note {
+  margin: 6px 0 0;
+  font-size: 14px;
+  color: var(--ink-soft);
+}
+.wk-res {
+  inline-size: 100%;
+  margin-block-start: 8px;
+}
+.wk-tbl {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.wk-tbl td,
+.wk-tbl th {
+  padding: 5px 4px;
+  border-top: 1px solid var(--rule);
+  text-align: start;
+}
+.wk-tbl td:first-child {
+  inline-size: 2.2em;
+  border-inline-start: 3px solid var(--c, transparent);
+  padding-inline-start: 6px;
+}
+.wk-tbl th {
+  font-weight: 600;
+}
+.wk-tbl th a {
+  color: inherit;
+}
+.wk-tbl td:last-child {
+  text-align: end;
+  white-space: nowrap;
+}
+.wk-res summary {
+  min-block-size: 32px;
+  padding-block: 6px;
+  cursor: pointer;
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--blue-text);
+}
+.wk-credit {
+  margin: 16px 0 0;
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+.wk-credit a {
+  color: inherit;
+}
+
+/* ---------- сторінка уікенду ---------- */
+.wk-page {
+  padding-block: 28px 48px;
+}
+.wk-page h1 {
+  margin: 0 0 6px;
+  font-size: clamp(30px, 6vw, 56px);
+}
+.wk-sub {
+  margin: 0 0 22px;
+  color: var(--ink-soft);
+}
+.wk-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.wk-card {
+  min-width: 0;
+  padding: 16px;
+  background: var(--card);
+  color: var(--on-card);
+}
+.wk-card h2 {
+  margin: 0 0 4px;
+  font-size: 20px;
+}
+.wk-when {
+  display: block;
+  font-size: 14px;
+  color: var(--ink-soft);
+}
+.wk-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin: 24px 0 0;
+}
+.wk-links a {
+  font-weight: 700;
+  color: var(--blue-text);
+}

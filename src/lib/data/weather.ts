@@ -35,7 +35,7 @@ export async function getJson<T>(url: string, revalidate: number, headers: Recor
  * беремо з календаря поточного сезону (f1.calendar_sessions). null — сезон раніше за 2023, не поточний без сторінки,
  * або такого етапу нема.
  */
-async function weekendSource(year: number, round: number): Promise<{ date: string | null; circuit: string | null; sessions: PageSession[] } | null> {
+export async function weekendSource(year: number, round: number): Promise<{ date: string | null; circuit: string | null; sessions: PageSession[] } | null> {
   const page = await getRacePage(year, round, "en");
   if (page) return { date: page.date, circuit: page.circuit, sessions: page.sessions.map((s) => ({ kind: s.kind, at: s.at, real: s.real })) };
   const cal = await getCalendarWeatherRound(year, round);

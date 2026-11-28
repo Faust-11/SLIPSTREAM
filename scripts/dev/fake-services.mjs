@@ -98,7 +98,22 @@ function cookie(req, name) {
 const OF1_SESSIONS = [
   { session_key: 11420, meeting_key: 1300, session_name: "Race", date_start: "2026-11-22T04:00:00+00:00", date_end: "2026-11-22T06:00:00+00:00" },
   { session_key: 11428, meeting_key: 1301, session_name: "Race", date_start: "2026-11-29T16:00:00+00:00", date_end: "2026-11-29T18:00:00+00:00" },
+  // Практика й кваліфікація Катару — для /api/weekend; дати в минулому, щоб сесії вважались завершеними незалежно від дати прогону.
+  { session_key: 11424, meeting_key: 1301, session_name: "Practice 1", date_start: "2026-01-27T13:30:00+00:00", date_end: "2026-01-27T14:30:00+00:00" },
+  { session_key: 11427, meeting_key: 1301, session_name: "Qualifying", date_start: "2026-01-28T18:00:00+00:00", date_end: "2026-01-28T19:00:00+00:00" },
 ];
+const OF1_WEEKEND = {
+  11424: [
+    { position: 1, driver_number: 1, number_of_laps: 24, dnf: false, dns: false, dsq: false, duration: 82.345, gap_to_leader: 0 },
+    { position: 2, driver_number: 3, number_of_laps: 22, dnf: false, dns: false, dsq: false, duration: 82.5, gap_to_leader: 0.155 },
+    { position: 3, driver_number: 16, number_of_laps: 25, dnf: false, dns: false, dsq: false, duration: 82.9, gap_to_leader: 0.555 },
+    { position: 4, driver_number: 44, number_of_laps: 21, dnf: false, dns: false, dsq: false, duration: 83.1, gap_to_leader: 0.755 },
+  ],
+  11427: [
+    { position: 1, driver_number: 81, dnf: false, dns: false, dsq: false, duration: [81.9, 81.2, 80.5], gap_to_leader: [0.2, 0.1, 0] },
+    { position: 2, driver_number: 55, dnf: false, dns: false, dsq: false, duration: [82.0, 81.6, null], gap_to_leader: [0.3, 0.5, null] },
+  ],
+};
 const OF1_DRIVERS = [
   { driver_number: 3, first_name: "Max", last_name: "Verstappen", full_name: "Max VERSTAPPEN", name_acronym: "VER", team_name: "Red Bull Racing", team_colour: "3671C6" },
   { driver_number: 1, first_name: "Lando", last_name: "Norris", full_name: "Lando NORRIS", name_acronym: "NOR", team_name: "McLaren", team_colour: "FF8000" },
@@ -118,8 +133,12 @@ createServer(async (req, res) => {
   const url = new URL(req.url ?? "/", `http://127.0.0.1:${port}`);
 
   if (req.method === "GET" && url.pathname === "/openf1/sessions") return json(res, 200, OF1_SESSIONS);
-  if (req.method === "GET" && url.pathname === "/openf1/session_result") return json(res, 200, url.searchParams.get("session_key") === "11420" ? OF1_RESULT : []);
-  if (req.method === "GET" && url.pathname === "/openf1/drivers") return json(res, 200, url.searchParams.get("session_key") === "11420" ? OF1_DRIVERS : []);
+  if (req.method === "GET" && url.pathname === "/openf1/session_result") {
+    const key = url.searchParams.get("session_key");
+    return json(res, 200, key === "11420" ? OF1_RESULT : (OF1_WEEKEND[key] ?? []));
+  }
+  if (req.method === "GET" && url.pathname === "/openf1/drivers")
+    return json(res, 200, url.searchParams.get("session_key") === "11420" || url.searchParams.get("meeting_key") === "1301" ? OF1_DRIVERS : []);
 
   if (req.method === "GET" && url.pathname === "/login/oauth/authorize") {
     const p = url.searchParams;

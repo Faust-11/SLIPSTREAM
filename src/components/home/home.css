@@ -1399,6 +1399,29 @@
   background: #fff;
   color: var(--hm-next-bg);
 }
+/* Остання сесія вікенду (перша трійка) в червоній панелі. */
+.hm-latest {
+  padding: 12px 14px;
+  background: rgb(0 0 0 / 0.18);
+  font-size: 14px;
+}
+.hm-latest p {
+  margin: 0 0 6px;
+}
+.hm-latest ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.hm-latest li {
+  display: grid;
+  grid-template-columns: 1.6em minmax(0, 1fr) auto;
+  gap: 8px;
+  padding-block: 3px;
+}
+.hm-latest a {
+  color: inherit;
+}
 
 /* ---------- адаптив ---------- */
 @media (max-width: 1100px) {
