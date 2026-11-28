@@ -1774,3 +1774,107 @@
     display: none;
   }
 }
+
+/* ---------- телефон 28.11: порядок блоків, шапка без вступу, компактна гра ---------- */
+@media (max-width: 860px) {
+  /* «Цей день» і «Наступна гонка» міняються місцями: шапка → смуга сезону → наступна гонка → «Цей день» → минула гонка.
+     Вони з різних секцій, тож обгортки на телефоні «розчиняються» (display: contents), а порядок задає колонка .hm.
+     Свої відступи wrap блоки тримають самі. */
+  .hm {
+    display: flex;
+    flex-direction: column;
+  }
+  .hm > * {
+    order: 6;
+    min-width: 0;
+  }
+  .hm-hero,
+  .hm-hero .wrap,
+  .hm-races,
+  .hm-races .wrap {
+    display: contents;
+  }
+  .hm-hero-main {
+    order: 1;
+    margin-inline: 0;
+  }
+  .hm-next {
+    order: 3;
+    margin-inline: 0;
+    margin-block-end: 0;
+  }
+  .hm > .hm-rail {
+    order: 2;
+  }
+  .hm-otd {
+    order: 4;
+    margin-inline: 0;
+    border-bottom: var(--b) solid var(--rule);
+  }
+  .hm-last {
+    order: 5;
+    padding-block-start: 0;
+    padding-inline: var(--hm-gutter);
+    border-bottom: var(--b) solid var(--rule);
+  }
+  /* Вступ під заголовком на телефоні прибрано (28.11). */
+  .hm-lede {
+    display: none;
+  }
+  /* Гра: вогні старту й «На старт» — праворуч від «Push, push, push», блок нижчий. */
+  .hm-game .wrap {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      "eyebrow eyebrow"
+      "push lights"
+      "push cta"
+      "text text"
+      "track track";
+    gap: 0 16px;
+  }
+  .hm-game-txt,
+  .hm-game-track {
+    display: contents;
+  }
+  .hm-game .hm-eyebrow {
+    grid-area: eyebrow;
+  }
+  .hm-push {
+    grid-area: push;
+  }
+  .hm-lights {
+    grid-area: lights;
+    align-self: end;
+    justify-self: end;
+    gap: 6px;
+    margin-bottom: 18px;
+  }
+  .hm-lights i {
+    width: 20px;
+    height: 20px;
+  }
+  .hm-game .hm-btn-yellow {
+    grid-area: cta;
+    align-self: start;
+    justify-self: end;
+    justify-content: center;
+    inline-size: min(100%, 124px);
+    white-space: nowrap;
+  }
+  .hm-game-p {
+    grid-area: text;
+  }
+  .hm-game-track svg {
+    grid-area: track;
+    max-block-size: 190px;
+  }
+}
+@media (max-width: 360px) {
+  .hm-lights {
+    gap: 4px;
+  }
+  .hm-lights i {
+    width: 16px;
+    height: 16px;
+  }
+}

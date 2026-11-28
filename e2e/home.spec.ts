@@ -232,6 +232,17 @@ test("телефон 21.11: наступна гонка — червона й н
     last: document.querySelector(".hm-last")!.getBoundingClientRect().top,
   }));
   expect(order.next).toBeLessThan(order.last);
+  // 28.11: на телефоні шапка → сезон → наступна гонка → «Цей день» → минула гонка; вступу під заголовком нема.
+  const tops = await page.evaluate(() => [".hm-hero-main", ".hm-rail", ".hm-next-a", ".hm-otd", ".hm-last"].map((s) => document.querySelector(s)!.getBoundingClientRect().top));
+  expect(tops).toEqual([...tops].sort((a, b) => a - b));
+  await expect(page.locator(".hm-lede")).toBeHidden();
+  const game = await page.evaluate(() => {
+    const r = (s: string) => document.querySelector(s)!.getBoundingClientRect();
+    return { pushRight: Math.max(...[...document.querySelectorAll(".hm-push span")].map((e) => { const x = document.createRange(); x.selectNodeContents(e); return x.getBoundingClientRect().right; })), pushBottom: r(".hm-push").bottom, lights: r(".hm-lights").left, cta: r(".hm-game .hm-btn-yellow") };
+  });
+  expect(game.lights).toBeGreaterThanOrEqual(game.pushRight);
+  expect(game.cta.left).toBeGreaterThanOrEqual(game.pushRight);
+  expect(game.cta.top).toBeLessThan(game.pushBottom);
   // 23.11: у червоній панелі є кнопка «Зробити прогноз» → прогноз на наступний етап (білий фон, червоний текст).
   const cta = page.locator(".hm-next-a .hm-btn-onred");
   await expect(cta).toHaveText("Зробити прогноз");
