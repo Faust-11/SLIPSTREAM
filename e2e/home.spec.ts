@@ -591,3 +591,42 @@ test("28.11: у суботу вікенду в червоній панелі —
     await page.unroute("**/api/weekend/**");
   }
 });
+
+test("29.11: телефон — «Цей день» гортається вбік, є стрілки й крапки; ПК — список, кнопок нема", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-11-28T12:00:00Z"));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/uk");
+  const card = page.locator(".hm-otd");
+  const list = card.locator("ol.hm-otd-list");
+  await expect(list.locator(".hm-otd-ev")).toHaveCount(3);
+  const dots = card.locator(".hm-otd-dots button");
+  await expect(dots).toHaveCount(3);
+  await expect(dots.nth(0)).toHaveAttribute("aria-current", "true");
+  await expect(card.getByRole("button", { name: "Попередня подія" })).toBeDisabled();
+  // Події в один ряд: друга — праворуч від першої, сторінка вбік не прокручується.
+  const [a, b] = await list.locator(".hm-otd-ev").evaluateAll((els) => els.slice(0, 2).map((e) => e.getBoundingClientRect()));
+  expect(b!.left).toBeGreaterThan(a!.left);
+  expect(Math.abs(b!.top - a!.top)).toBeLessThan(2);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  await card.getByRole("button", { name: "Наступна подія" }).click();
+  await expect(dots.nth(1)).toHaveAttribute("aria-current", "true");
+  await expect.poll(() => list.evaluate((e) => e.scrollLeft)).toBeGreaterThan(100);
+  await dots.nth(2).click();
+  await expect(card.getByRole("button", { name: "Наступна подія" })).toBeDisabled();
+  // Лише вбік: вертикально стрічка не прокручується (інакше на телефоні «їздить» під пальцем).
+  expect(await list.evaluate((e) => getComputedStyle(e).overflowY)).toBe("hidden");
+  await expectNoA11yViolations(page);
+
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await expect(card.locator(".hm-otd-ctl")).toBeHidden();
+  const [c, d] = await list.locator(".hm-otd-ev").evaluateAll((els) => els.slice(0, 2).map((e) => e.getBoundingClientRect()));
+  expect(d!.top).toBeGreaterThan(c!.bottom - 1);
+});
+
+test("29.11: минула гонка — без сірої плашки «Фініш», дата на жовтій замість «траса · кола»", async ({ page }) => {
+  await page.goto("/uk");
+  const banner = page.locator(".hm-last .hm-banner");
+  await expect(banner.locator(".hm-stamp")).toHaveCount(0);
+  await expect(banner.locator(".hm-chip")).toHaveText(/^\d{1,2} [а-яії]+$/);
+  await expect(banner.locator(".hm-chip")).not.toContainText("кол");
+});

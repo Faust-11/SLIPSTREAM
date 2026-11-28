@@ -354,3 +354,14 @@ test("фото першої картки (кандидат LCP) — fetchpriorit
 test("пошук: ввід одразу після відкриття й швидкий набір не губляться", async ({ page }) => {
   await expectSearchSurvivesRace(page, "/uk/teams", "Пошук команди", "mclaren", "mclaren mercedes");
 });
+
+test("29.11: телефон — ряд фільтрів гортається лише вбік (вертикально не «їздить» під пальцем), кільце фокуса не обрізане", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/uk/teams");
+  const chips = page.locator(".chips");
+  expect(await chips.evaluate((e) => [getComputedStyle(e).overflowX, getComputedStyle(e).overflowY])).toEqual(["auto", "hidden"]);
+  expect(await chips.evaluate((e) => e.scrollWidth > e.clientWidth)).toBe(true);
+  // Відступ під кільце фокуса: верх чипа нижче за верх ряду щонайменше на 5 px (outline 3 + offset 2).
+  const gap = await chips.evaluate((e) => e.firstElementChild!.getBoundingClientRect().top - e.getBoundingClientRect().top);
+  expect(gap).toBeGreaterThanOrEqual(5);
+});

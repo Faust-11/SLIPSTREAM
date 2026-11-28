@@ -576,9 +576,15 @@ html:not([data-js]) .teams-count {
     flex-wrap: nowrap;
     flex: 1 1 100%;
     min-width: 0;
+    /* Лише вбік: overflow-x: auto робить прокручуваною й вертикаль, і на телефоні ряд «їздив» угору-вниз під пальцем (29.11). */
     overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
     scroll-snap-type: x proximity;
     scrollbar-width: none;
+    /* Місце для кільця фокуса (outline 3px + відступ), яке інакше обрізав би край прокручуваного ряду. */
+    padding-block: 6px;
+    margin-block: -6px;
     /* Край ряду: частково видимий чип підказує, що ряд прокручується. */
     margin-inline: -16px;
     padding-inline: 16px;

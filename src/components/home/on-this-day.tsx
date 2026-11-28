@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { HomeDay } from "@/lib/data/home-day";
 import { fill } from "@/i18n/fill";
 
@@ -13,6 +13,8 @@ export type HomeOtdLabels = {
   error: string;
   nearest: string;
   nav: string;
+  /** Телефон: гортання подій (29.11). */
+  slider: { label: string; prev: string; next: string; item: string };
   months: string[];
 };
 
@@ -52,6 +54,27 @@ export function HmOnThisDay({ locale, base, labels }: { locale: string; base: st
   const ok = data && data !== "error" ? data : null;
   const href = (key: string) => `${base}/${key}`;
 
+  // Телефон (рішення користувача 29.11): події — горизонтальна стрічка зі scroll-snap, під нею стрілки й крапки.
+  // На ширшому екрані стрічки нема (CSS): список вертикальний, кнопки сховані. Активну подію рахуємо з прокрутки.
+  const list = useRef<HTMLOListElement>(null);
+  const [active, setActive] = useState(0);
+  const count = ok?.events.length ?? 0;
+  const onScroll = () => {
+    const el = list.current;
+    const first = el?.firstElementChild as HTMLElement | null;
+    if (!el || !first) return;
+    const step = first.offsetWidth + parseFloat(getComputedStyle(el).columnGap || "0");
+    setActive(Math.max(0, Math.min(count - 1, Math.round(el.scrollLeft / step))));
+  };
+  const go = (i: number) => {
+    const el = list.current;
+    const item = el?.children[i] as HTMLElement | undefined;
+    if (!el || !item) return;
+    setActive(i);
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.scrollTo({ left: item.offsetLeft - el.offsetLeft, behavior: reduce ? "auto" : "smooth" });
+  };
+
   return (
     <aside className="hm-otd" aria-labelledby="hm-otd-h">
       <div className="hm-otd-top">
@@ -69,7 +92,7 @@ export function HmOnThisDay({ locale, base, labels }: { locale: string; base: st
         </div>
       </div>
       {ok ? (
-        <ol className="hm-otd-list" role="list">
+        <ol className="hm-otd-list" role="list" ref={list} onScroll={onScroll} aria-label={labels.slider.label}>
           {ok.events.map((e) => (
             <li key={`${e.kind}-${e.href}`} className={`hm-otd-ev hm-otd-${e.kind}`}>
               <span className="hm-otd-yr display num">{e.year}</span>
@@ -89,6 +112,30 @@ export function HmOnThisDay({ locale, base, labels }: { locale: string; base: st
           {data === "error" ? null : [0, 1, 2].map((i) => <span key={i} className="hm-otd-sk" aria-hidden="true" />)}
         </div>
       )}
+      {/* Місце під стрілки є завжди (і поки дані йдуть) — без зсуву розкладки на телефоні. */}
+      <div className="hm-otd-ctl">
+        {count > 1 && (
+          <>
+            <button type="button" className="hm-otd-arrow" aria-label={labels.slider.prev} disabled={active === 0} onClick={() => go(active - 1)}>
+              ←
+            </button>
+            <div className="hm-otd-dots">
+              {ok!.events.map((e, i) => (
+                <button
+                  key={`${e.kind}-${e.href}`}
+                  type="button"
+                  aria-label={fill(labels.slider.item, { n: i + 1, total: count })}
+                  aria-current={active === i ? "true" : undefined}
+                  onClick={() => go(i)}
+                />
+              ))}
+            </div>
+            <button type="button" className="hm-otd-arrow" aria-label={labels.slider.next} disabled={active === count - 1} onClick={() => go(active + 1)}>
+              →
+            </button>
+          </>
+        )}
+      </div>
       <nav className="hm-otd-nav" aria-label={labels.nav}>
         <a className="hm-otd-all" href={ok ? href(ok.key) : base}>
           {labels.all}

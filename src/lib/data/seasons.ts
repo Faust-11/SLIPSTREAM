@@ -64,7 +64,7 @@ export type SeasonDecade = {
   cards: SeasonCard[];
 };
 export type SeasonsIndex = {
-  facts: { seasons: number; champions: number; maxTitles: number; maxTitleHolders: string[] };
+  facts: { seasons: number; champions: number };
   /** Від нових до старих. */
   decades: SeasonDecade[];
   credits: { label: string; href: string; author: string; license: string }[];
@@ -140,7 +140,6 @@ export async function getSeasonsIndex(locale: Locale): Promise<SeasonsIndex> {
       e.n++;
       titles.set(r.driver, e);
     }
-  const maxTitles = Math.max(0, ...[...titles.values()].map((t) => t.n));
 
   const byDecade = new Map<number, SeasonIndexRow[]>();
   for (const r of rows) {
@@ -170,8 +169,6 @@ export async function getSeasonsIndex(locale: Locale): Promise<SeasonsIndex> {
     facts: {
       seasons: rows.length,
       champions: titles.size,
-      maxTitles,
-      maxTitleHolders: [...titles.values()].filter((t) => t.n === maxTitles).map((t) => t.surname),
     },
     decades,
     credits,

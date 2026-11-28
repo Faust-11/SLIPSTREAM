@@ -14,11 +14,9 @@ vi.mock("@/lib/data/db", async () => {
 });
 
 describe("getSeasonsIndex", () => {
-  it("вступні числа: сезонів — як у базі; 7 титулів — Шумахер і Гамілтон; чемпіонів — різних пілотів з вирішеним титулом", async () => {
+  it("вступні числа: сезонів — як у базі; чемпіонів — різних пілотів з вирішеним титулом", async () => {
     const { facts } = await getSeasonsIndex("uk");
     expect(facts.seasons).toBe(seasonIndex.length);
-    expect(facts.maxTitles).toBe(7);
-    expect([...facts.maxTitleHolders].sort()).toEqual(["Гамілтон", "Шумахер"]);
     expect(facts.champions).toBe(new Set(seasonIndex.filter((r) => r.driver_decided).map((r) => r.driver)).size);
   });
 

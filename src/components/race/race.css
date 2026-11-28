@@ -6,7 +6,9 @@
 /* ---------- крихти ---------- */
 .rc-crumbs .wrap {
   gap: 8px;
+  /* Лише вбік (29.11): overflow-x: auto робить прокручуваною й вертикаль — на телефоні ряд «їздив» угору-вниз під пальцем. */
   overflow-x: auto;
+  overflow-y: hidden;
   white-space: nowrap;
 }
 .rc-crumbs .sp {

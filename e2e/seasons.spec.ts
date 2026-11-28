@@ -9,9 +9,8 @@ test("/uk/seasons: вступ, десятиліття, картки заверш
   const res = await page.goto("/uk/seasons");
   expect(res?.status()).toBe(200);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Сезони");
-  await expect(page.locator(".sn-facts li").nth(2)).toContainText("7");
-  await expect(page.locator(".sn-facts li").nth(2)).toContainText("Шумахер");
-  await expect(page.locator(".sn-facts li").nth(2)).toContainText("Гамілтон");
+  // 29.11: блок «7 титулів: Шумахер, Гамілтон» прибрано (рішення користувача) — лишились сезони й чемпіони.
+  await expect(page.locator(".sn-facts li")).toHaveCount(2);
   await expect(page.getByRole("heading", { level: 2 })).toHaveText(["2020-ті", "2010-ті", "2000-ті", "1990-ті", "1980-ті", "1970-ті", "1960-ті", "1950-ті"]);
   const d2010 = page.locator("#d2010");
   await expect(d2010.locator(".dec-side")).toContainText("10 сезонів · 3 чемпіони");

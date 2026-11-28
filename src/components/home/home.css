@@ -14,7 +14,6 @@
 }
 .hm-eyebrow,
 .hm-src,
-.hm-stamp,
 .hm-chip {
   font-family: var(--f-mono);
   word-spacing: normal;
@@ -127,16 +126,6 @@
   background: var(--c, var(--ink));
   /* --on — темний або білий за контрастом із кольором команди (heroColors); без кольору — фон --ink, текст --paper. */
   color: var(--on, var(--paper));
-}
-.hm-stamp {
-  display: inline-flex;
-  align-items: center;
-  padding: 8px 12px;
-  white-space: nowrap;
-}
-.hm-stamp-fin {
-  background: #f3f4f1;
-  color: #16181d;
 }
 
 /* ---------- герой ---------- */
@@ -269,6 +258,8 @@
 }
 /* ---------- «Цей день у Формулі-1» у шапці (на місці картки чемпіона, рішення користувача 21.11) ---------- */
 .hm-otd {
+  /* Темна картка в обох темах: кільце фокуса — жовте (тему --focus світлої теми тут не видно, аудит 28.11). */
+  --focus: var(--yellow);
   display: flex;
   flex-direction: column;
   gap: 20px;
@@ -371,6 +362,10 @@
   block-size: 98px;
   border-top: var(--b2) solid currentColor;
   background: color-mix(in srgb, currentColor 8%, transparent);
+}
+/* Стрілки й крапки гортання — лише на телефоні (нижче), на ширшому екрані список вертикальний. */
+.hm-otd-ctl {
+  display: none;
 }
 .hm-otd-nav {
   display: flex;
@@ -530,12 +525,6 @@
   position: absolute;
   inset: 0;
   background: linear-gradient(180deg, rgb(10 11 14 / 0.15) 0%, rgb(10 11 14 / 0) 35%, rgb(10 11 14 / 0.85) 100%);
-}
-.hm-banner .hm-stamp {
-  position: absolute;
-  inset-block-start: 14px;
-  inset-inline-start: var(--hm-gutter);
-  z-index: 1;
 }
 .hm-banner-label {
   position: absolute;
@@ -1009,7 +998,9 @@
   position: relative;
   display: flex;
   align-items: flex-start;
+  /* Лише вбік (29.11): overflow-x: auto робить прокручуваною й вертикаль — на телефоні ряд «їздив» угору-вниз під пальцем. */
   overflow-x: auto;
+  overflow-y: hidden;
   overscroll-behavior-x: contain;
   scroll-snap-type: x mandatory;
   scrollbar-width: none;
@@ -1899,5 +1890,87 @@
   .hm-lights i {
     width: 16px;
     height: 16px;
+  }
+}
+
+/* ---------- телефон 29.11: «Цей день» — стрічка подій, що гортається вбік, зі стрілками й крапками ---------- */
+@media (max-width: 860px) {
+  .hm-otd {
+    gap: 16px;
+  }
+  ol.hm-otd-list {
+    display: flex;
+    gap: 12px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+  ol.hm-otd-list::-webkit-scrollbar {
+    display: none;
+  }
+  /* Наступна подія визирає краєм — видно, що стрічку можна гортати. */
+  ol.hm-otd-list > .hm-otd-ev {
+    flex: 0 0 88%;
+    min-width: 0;
+    padding-bottom: 4px;
+    scroll-snap-align: start;
+  }
+  ol.hm-otd-list > .hm-otd-ev:only-child {
+    flex-basis: 100%;
+  }
+  /* Заглушка під одну картку, а не під три рядки: висота та сама, що в стрічки. */
+  .hm-otd-sk + .hm-otd-sk {
+    display: none;
+  }
+  .hm-otd-ctl {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-block-size: 40px;
+  }
+  .hm-otd-arrow {
+    display: grid;
+    place-items: center;
+    inline-size: 40px;
+    block-size: 40px;
+    padding: 0;
+    border: var(--b2) solid currentColor;
+    background: transparent;
+    color: inherit;
+    font: 700 18px/1 var(--f-mono);
+    cursor: pointer;
+  }
+  .hm-otd-arrow:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+  .hm-otd-dots {
+    display: flex;
+    gap: 4px;
+  }
+  /* Ціль дотику 24×24 (WCAG 2.5.8), сама крапка — 10 px. */
+  .hm-otd-dots button {
+    display: grid;
+    place-items: center;
+    inline-size: 24px;
+    block-size: 24px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+  }
+  .hm-otd-dots button::before {
+    content: "";
+    inline-size: 10px;
+    block-size: 10px;
+    border: 2px solid currentColor;
+    color: var(--on-card);
+  }
+  .hm-otd-dots button[aria-current="true"]::before {
+    background: var(--yellow);
+    border-color: var(--yellow);
   }
 }
