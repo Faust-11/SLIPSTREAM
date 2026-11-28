@@ -438,6 +438,7 @@ export default async function RacePage(props: Props) {
                   round={page.round}
                   lang={lang}
                   driverBase={localizedPath("/drivers", lang)}
+                  results={page.sessions.some((s) => !s.best)}
                   labels={{ ...dict.weekendPage.live, dnf: t.status.retired, dns: t.status.dns, dsq: t.status.dsq, lapsDown: t.lapsDown }}
                 >
                   {list}

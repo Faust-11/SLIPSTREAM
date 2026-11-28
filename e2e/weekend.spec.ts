@@ -12,6 +12,9 @@ test("/api/weekend: практика — відриви, кваліфікаці�
   expect(by("FP1").rows).toHaveLength(4);
   expect(by("FP1").rows[1].gapMs).toBe(155);
   expect(by("Q").rows.map((r: { timeMs: number }) => r.timeMs)).toEqual([80500, 81600]);
+  // Джерело відмовило по одній сесії (401) — вона «чекаємо», а не 500 і не порожній вікенд.
+  expect(by("FP2").state).toBe("waiting");
+  expect(by("FP2").rows).toHaveLength(0);
   expect((await request.get("/api/weekend/uk/2026/99")).status()).toBe(404);
   expect((await request.get("/api/weekend/xx/2026/22")).status()).toBe(404);
 });
@@ -30,3 +33,33 @@ for (const width of [320, 390, 1280]) {
     if (width === 390) await expectNoA11yViolations(page);
   });
 }
+
+test("/uk/weekend/22 (390 px): результати, що приходять із затримкою, не зсувають сторінку (CLS < 0.1)", async ({ page }) => {
+  await page.route("**/api/weekend/**", async (route) => {
+    await new Promise((r) => setTimeout(r, 900));
+    await route.continue();
+  });
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.addInitScript(() => {
+    (window as unknown as { __cls: number }).__cls = 0;
+    new PerformanceObserver((l) => {
+      for (const e of l.getEntries() as (PerformanceEntry & { value: number; hadRecentInput: boolean })[])
+        if (!e.hadRecentInput) (window as unknown as { __cls: number }).__cls += e.value;
+    }).observe({ type: "layout-shift", buffered: true });
+  });
+  await page.goto("/uk/weekend/22", { waitUntil: "load" });
+  await expect(page.locator(".wk-card .wk-tbl").first()).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as { __cls: number }).__cls)).toBeLessThan(0.1);
+});
+
+test("/api/weekend, /api/prelim, /api/weather кешуються (ISR), а не рахуються на кожен запит; /weekend поза індексом", async ({ request, page }) => {
+  // Аудит 28.11: без generateStaticParams маршрути з параметрами були динамічними, і revalidate не діяв (на проді — x-vercel-cache: MISS).
+  for (const url of ["/api/weekend/uk/2026/22", "/api/prelim/uk/2026/21", "/api/weather/2025/24"]) {
+    await request.get(url);
+    const again = await request.get(url);
+    expect(again.headers()["x-nextjs-cache"], url).toMatch(/HIT|STALE/);
+  }
+  await page.goto("/uk/weekend/22");
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+  expect(await (await request.get("/sitemap.xml")).text()).not.toContain("/weekend/");
+});

@@ -1,8 +1,8 @@
 // Результати сесій уікенду з OpenF1 для /api/weekend/<мова>/<рік>/<етап> (рішення 28.11: «все результати — якнайшвидше»).
 // База й перезбірка сайту тут не беруть участі: сторінка статична, дані клієнт бере з маршруту (ISR 2 хв).
 // Ліміти OpenF1 (3 запити/с, 30/хв): сесії року + пілоти уікенду + по запиту на кожну завершену сесію, по черзі.
-// Помилка джерела (зокрема 401 безкоштовного доступу, поки будь-яка сесія триває) — виняток: ISR лишає попередню відповідь,
-// а не затирає її порожньою.
+// Помилка джерела по сесії (401 безкоштовного доступу, 429) — сесія «чекаємо», решта показується; виняток (ISR лишає
+// попередню відповідь) — лише коли недоступний сам список сесій.
 import "server-only";
 import type { Locale } from "@/i18n/config";
 import { makeMatcher, type OpenDriver, type OpenResult } from "@/lib/prelim";
@@ -46,17 +46,28 @@ export async function getWeekendResults(year: number, round: number, locale: Loc
   });
   const ended = plan.filter((p) => p.key !== null && p.endMs < now);
 
+  // Збій джерела — окремо для кожної сесії (аудит 28.11): 401 безкоштовного OpenF1 (поки триває будь-яка сесія і ще 30 хв після)
+  // чи 429 по щойно завершеній сесії не мають ховати вже відомі результати інших. Така сесія — «чекаємо», наступний перерахунок
+  // ISR (2 хв) спробує знову. Виняток лишається лише для списку сесій — без нього нема плану вікенду.
+  const soft = <T,>(e: unknown, empty: T): T => {
+    if (e instanceof UpstreamError) return empty;
+    throw e;
+  };
   let drivers: OpenDriver[] = [];
   const results = new Map<number, OpenResult[]>();
   for (const p of ended) {
     await new Promise((r) => setTimeout(r, GAP_MS));
     // Щойно завершена сесія — перепитуємо часто; давня вже не зміниться (штрафи офіційно приходять із Jolpica).
-    results.set(p.key!, await upstream<OpenResult[]>(`${openf1()}/session_result?session_key=${p.key}`, now - p.endMs < 2 * DAY ? 120 : 30 * (DAY / 1000)));
+    const url = `${openf1()}/session_result?session_key=${p.key}`;
+    results.set(p.key!, await upstream<OpenResult[]>(url, now - p.endMs < 2 * DAY ? 120 : 30 * (DAY / 1000)).catch((e: unknown) => soft(e, [] as OpenResult[])));
   }
-  const withRows = ended.filter((p) => results.get(p.key!)!.length > 0);
-  if (withRows.length) {
+  if (ended.some((p) => results.get(p.key!)!.length > 0)) {
     await new Promise((r) => setTimeout(r, GAP_MS));
-    drivers = await upstream<OpenDriver[]>(`${openf1()}/drivers?meeting_key=${race!.meeting_key}`, fresh ? 600 : 30 * (DAY / 1000));
+    // Без пілотів рядки були б «#81» — тоді краще «чекаємо» для всіх, ніж безіменна таблиця.
+    drivers = await upstream<OpenDriver[]>(`${openf1()}/drivers?meeting_key=${race!.meeting_key}`, fresh ? 600 : 30 * (DAY / 1000)).catch((e: unknown) => {
+      results.clear();
+      return soft(e, [] as OpenDriver[]);
+    });
   }
 
   const names = await loadNames();

@@ -211,19 +211,29 @@ test("/api/weather: сезон до 2023 і неіснуюча гонка — 40
 
 for (const theme of ["light", "dark"] as const)
   for (const width of [320, 390, 768, 1024, 1280])
-    test(`погода: без порушень axe, ніщо не виходить за екран: ${theme}, ${width} px`, async ({ page }) => {
+    test(`вікенд: рядки погоди — без порушень axe, ніщо не виходить за екран: ${theme}, ${width} px`, async ({ page }) => {
       await mockWeather(page, WX_ROWS);
       await page.emulateMedia({ colorScheme: theme });
       await page.setViewportSize({ width, height: 900 });
       await page.goto("/uk/seasons/2025/24");
-      await expect(page.locator("#rw-h")).toBeVisible();
-      await expect(page.locator(width > 720 ? ".rw-tbl tbody tr" : ".rw-cards li").first()).toBeVisible();
+      await expect(page.locator(".rc-tl li .wk-wx").first()).toHaveText("24 °C · сухо");
       await expectNoA11yViolations(page);
       expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
     });
 
+test("сторінка гонки: у всіх сесій є найкращий із бази — результатів з OpenF1 не питаємо (ліміт 30/хв), таблиць нема", async ({ page }) => {
+  const asked: string[] = [];
+  page.on("request", (r) => r.url().includes("/api/weekend/") && asked.push(r.url()));
+  await mockWeather(page, WX_ROWS);
+  await page.goto("/uk/seasons/2025/24");
+  await expect(page.locator(".rc-tl li .wk-wx").first()).toHaveText("24 °C · сухо");
+  await page.waitForTimeout(500);
+  expect(asked).toEqual([]);
+  await expect(page.locator(".rc-tl .wk-res")).toHaveCount(0);
+});
+
 for (const width of [390, 1280])
-  test(`погода: заглушка не зсуває сторінку (CLS < 0.1, ${width} px; відповідь із затримкою)`, async ({ page }) => {
+  test(`вікенд: погода, що приходить із затримкою, не зсуває сторінку (CLS < 0.1, ${width} px)`, async ({ page }) => {
     await mockWeather(page, WX_ROWS, 900);
     await page.setViewportSize({ width, height: 900 });
     await page.addInitScript(() => {
@@ -234,7 +244,8 @@ for (const width of [390, 1280])
       }).observe({ type: "layout-shift", buffered: true });
     });
     await page.goto("/uk/seasons/2025/24", { waitUntil: "load" });
-    await page.locator("#rw-h").scrollIntoViewIfNeeded();
-    await expect(page.locator(width > 720 ? ".rw-tbl tbody tr" : ".rw-cards li").first()).toBeVisible();
+    // Відвідувач уже долистав до блоку «Вікенд», поки дані йдуть: найгірший випадок для зсуву.
+    await page.locator(".rc-tl").scrollIntoViewIfNeeded();
+    await expect(page.locator(".rc-tl li .wk-wx").first()).toHaveText("24 °C · сухо");
     expect(await page.evaluate(() => (window as unknown as { __cls: number }).__cls)).toBeLessThan(0.1);
   });

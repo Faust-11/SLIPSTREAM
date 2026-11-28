@@ -8,8 +8,8 @@ import type { SessionKind } from "@/lib/weather";
 import { isQuali, isRace, type WeekendResults, type WeekendSession } from "@/lib/weekend";
 
 /** Результати питаємо від п'ятниці (за 3 доби до старту гонки) і ще добу після неї. */
-const BEFORE_S = 3 * 86_400;
-const AFTER_S = 86_400;
+const BEFORE_MS = 3 * 86_400_000;
+const AFTER_MS = 86_400_000;
 const POLL_MS = 120_000;
 
 /**
@@ -17,9 +17,10 @@ const POLL_MS = 120_000;
  * Поза гоночним вікендом — жодного запиту й порожньо.
  */
 export function HmLatestSession({ lang, year, round, raceAt, names, title, driverBase }: { lang: Locale; year: number; round: number; raceAt: string; names: Record<SessionKind, string>; title: string; driverBase: string }) {
+  // useNowSeconds — мілісекунди (кратні секунді), як і Date.parse (28.11: тут були секунди — блок не вмикався ніколи).
   const now = useNowSeconds();
-  const race = Date.parse(raceAt) / 1000;
-  const due = now !== null && race - now < BEFORE_S && now - race < AFTER_S;
+  const race = Date.parse(raceAt);
+  const due = now !== null && race - now < BEFORE_MS && now - race < AFTER_MS;
   const [last, setLast] = useState<WeekendSession | null>(null);
 
   useEffect(() => {
