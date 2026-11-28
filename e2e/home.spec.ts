@@ -547,3 +547,32 @@ test("/uk (головна): «Погода вікенду» в блоці нас
   }
   expect(seen, "запиту до погоди з головної нема").toEqual([]);
 });
+
+test("28.11: у суботу вікенду в червоній панелі — «Остання сесія» (OpenF1 через /api/weekend), без зсуву сторінки; за тиждень до гонки — жодного запиту", async ({ page }) => {
+  const asked: string[] = [];
+  page.on("request", (r) => r.url().includes("/api/weekend/") && asked.push(r.url()));
+  await page.clock.setFixedTime(new Date("2026-11-15T12:00:00Z"));
+  await page.goto("/uk");
+  await page.locator("html[data-hydrated]").waitFor({ state: "attached" });
+  await page.waitForTimeout(500);
+  expect(asked).toEqual([]);
+  await expect(page.locator(".hm-latest")).toHaveCount(0);
+
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.clock.setFixedTime(new Date("2026-11-28T20:00:00Z"));
+    await page.addInitScript(() => {
+      (window as unknown as { __cls: number }).__cls = 0;
+      new PerformanceObserver((l) => {
+        for (const e of l.getEntries() as (PerformanceEntry & { value: number; hadRecentInput: boolean })[])
+          if (!e.hadRecentInput) (window as unknown as { __cls: number }).__cls += e.value;
+      }).observe({ type: "layout-shift", buffered: true });
+    });
+    await page.goto("/uk", { waitUntil: "load" });
+    // У фейкових даних збірка вважає наступним Лас-Вегас, а 28.11 клієнт уже показує панель Катару (b) — беремо видиму.
+    const box = page.locator(".hm-next .hm-latest").locator("visible=true");
+    await expect(box).toContainText("Кваліфікація");
+    await expect(box.locator("li")).toHaveCount(2);
+    expect(await page.evaluate(() => (window as unknown as { __cls: number }).__cls), `CLS ${width}`).toBeLessThan(0.1);
+  }
+});

@@ -6,6 +6,12 @@ import { getPrelimResults } from "@/lib/data/prelim";
 // лишався статичним. Нема гонки / ще не завершилась / результатів нема — 404 (острів лишає смугу «з'являться після оновлення»).
 // /api/ закрито в robots.txt: це дані для клієнта, не сторінки.
 export const revalidate = 300;
+// Без generateStaticParams маршрут із параметрами в адресі Next рахує динамічним і revalidate не діє (аудит 28.11: на проді
+// /api/prelim віддавав «max-age=0, must-revalidate», x-vercel-cache: MISS — кожен запит ішов у функцію, OpenF1 і базу).
+// Порожній список: нічого не збираємо заздалегідь, кожна адреса кешується за першим запитом (ISR).
+export function generateStaticParams() {
+  return [];
+}
 
 export async function GET(_req: Request, { params }: { params: Promise<{ lang: string; year: string; round: string }> }) {
   const { lang, year, round } = await params;

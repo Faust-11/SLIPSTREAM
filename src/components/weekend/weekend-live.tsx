@@ -34,9 +34,10 @@ const Ctx = createContext<Live | null>(null);
 const POLL_MS = 120_000;
 const ACTIVE_MS = 4 * 86_400_000;
 
-function useResults(lang: Locale, year: number, round: number): WeekendResults | null {
+function useResults(lang: Locale, year: number, round: number, enabled: boolean): WeekendResults | null {
   const [data, setData] = useState<WeekendResults | null>(null);
   useEffect(() => {
+    if (!enabled) return;
     const ctl = new AbortController();
     let timer: ReturnType<typeof setTimeout> | undefined;
     let tries = 0;
@@ -57,14 +58,18 @@ function useResults(lang: Locale, year: number, round: number): WeekendResults |
       ctl.abort();
       clearTimeout(timer);
     };
-  }, [lang, year, round]);
+  }, [lang, year, round, enabled]);
   return data;
 }
 
-/** Обгортка списку сесій: один запит погоди й один — результатів на всі рядки. Рядки лишаються серверними. */
-export function WeekendLive({ year, round, lang, labels, driverBase, children }: { year: number; round: number; lang: Locale; labels: WeekendLabels; driverBase: string; children: ReactNode }) {
+/**
+ * Обгортка списку сесій: один запит погоди й один — результатів на всі рядки. Рядки лишаються серверними.
+ * results=false — результати вже є в базі (сторінка гонки, де в кожної сесії є найкращий), тоді OpenF1 не питаємо зовсім:
+ * інакше кожна сторінка гонки з 2023 року робила б запити до OpenF1 (ліміт 30/хв), результати яких ніде не показуються.
+ */
+export function WeekendLive({ year, round, lang, labels, driverBase, results = true, children }: { year: number; round: number; lang: Locale; labels: WeekendLabels; driverBase: string; results?: boolean; children: ReactNode }) {
   const wx = useWeather(year, round);
-  const res = useResults(lang, year, round);
+  const res = useResults(lang, year, round, results);
   return <Ctx.Provider value={{ wx, res, lang, labels, driverBase }}>{children}</Ctx.Provider>;
 }
 

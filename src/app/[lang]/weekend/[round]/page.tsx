@@ -9,9 +9,14 @@ import { requireLocale } from "@/i18n/require-locale";
 import { getCalendarPage } from "@/lib/data/calendar";
 import { getRaceKeys } from "@/lib/data/race-page";
 import { pageMetadata } from "@/lib/seo";
-import { sessionsFromCalendar } from "@/lib/weather";
+import { sessionsFromCalendar, type SessionKind } from "@/lib/weather";
 
 type Props = { params: Promise<{ lang: string; round: string }> };
+
+/** Тривалість сесії за розкладом (хв) — лише щоб заздалегідь знати, де резервувати місце під результати. */
+const SESSION_MIN: Record<SessionKind, number> = { FP1: 60, FP2: 60, FP3: 60, Q: 60, SQ: 45, SR: 35, R: 120 };
+/** До першого кадру: сесіям, що за розкладом уже скінчились, — data-done (CSS резервує місце під результати, без зсуву). */
+const DONE_SCRIPT = `document.querySelectorAll(".wk-card[data-end]").forEach(function(c){if(Date.now()>+c.dataset.end)c.setAttribute("data-done","")})`;
 
 // Етапи поточного сезону: розклад із бази, а результати й погоду клієнт бере з /api (OpenF1) одразу після сесій — без перезбірки.
 export const dynamicParams = false;
@@ -32,12 +37,12 @@ async function load(props: Props) {
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const { lang, dict, season, card } = await load(props);
   const t = dict.weekendPage;
-  return pageMetadata({
-    locale: lang,
-    path: `/weekend/${card.round}`,
-    title: fill(t.metaTitle, { gp: card.gp, season }),
-    description: fill(t.metaDescription, { gp: card.gp, season }),
-  });
+  // Поза індексом (аудит 28.11): результатів у HTML нема (вони з /api/, закритого в robots.txt), для минулих етапів сторінка
+  // дублює /seasons/<рік>/<етап>, а в адресі нема року — у 2027 /weekend/1 стане іншим Гран-прі.
+  return {
+    ...pageMetadata({ locale: lang, path: `/weekend/${card.round}`, title: fill(t.metaTitle, { gp: card.gp, season }), description: fill(t.metaDescription, { gp: card.gp, season }) }),
+    robots: { index: false, follow: true },
+  };
 }
 
 export default async function WeekendPage(props: Props) {
@@ -62,7 +67,13 @@ export default async function WeekendPage(props: Props) {
         >
           <ol className="wk-list" role="list">
             {sessions.map((s) => (
-              <li key={s.kind} className="wk-card">
+              <li
+                key={s.kind}
+                className="wk-card"
+                data-surface="dark"
+                data-end={s.at && s.real ? Date.parse(s.at) + SESSION_MIN[s.kind] * 60_000 : undefined}
+                suppressHydrationWarning
+              >
                 <h2 className="display">{rp.session[s.kind]}</h2>
                 {s.at && s.real && (
                   <span className="wk-when">
@@ -70,10 +81,13 @@ export default async function WeekendPage(props: Props) {
                   </span>
                 )}
                 <SessionWeatherLine kind={s.kind} />
-                <SessionResults kind={s.kind} name={rp.session[s.kind]} />
+                <div className="wk-slot">
+                  <SessionResults kind={s.kind} name={rp.session[s.kind]} />
+                </div>
               </li>
             ))}
           </ol>
+          <script dangerouslySetInnerHTML={{ __html: DONE_SCRIPT }} />
           <WeekendCredit />
         </WeekendLive>
         <p className="wk-links">

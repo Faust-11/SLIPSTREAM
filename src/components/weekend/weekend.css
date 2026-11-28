@@ -83,6 +83,11 @@
   list-style: none;
 }
 .wk-card {
+  /* Картка темна в обох темах (--card): токени світлого фону тут дали б нечитабельний текст і невидимі лінії (axe, 28.11). */
+  --ink: var(--on-card);
+  --ink-soft: var(--on-card-soft);
+  --rule: rgb(255 255 255 / 0.18);
+  --blue-text: #93a8ff;
   min-width: 0;
   padding: 16px;
   background: var(--card);
@@ -91,6 +96,11 @@
 .wk-card h2 {
   margin: 0 0 4px;
   font-size: 20px;
+}
+/* Місце під перші три рядки й «Усі результати» (заміряно: 128 px + відступ 8 px) у сесій, що вже скінчились (data-done ставить
+   інлайн-скрипт до першого кадру): результати приходять клієнтом, і без резерву картки нижче з'їжджали (CLS 0,15–0,22 на 390 px). */
+.wk-card[data-done] .wk-slot {
+  min-block-size: 136px;
 }
 .wk-when {
   display: block;
