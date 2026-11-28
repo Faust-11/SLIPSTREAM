@@ -35,6 +35,7 @@ import { gapTime, lapTime, raceTime } from "@/lib/race-math";
 import { pageMetadata } from "@/lib/seo";
 import { JsonLd } from "@/components/site/json-ld";
 import { HERO_PHOTO } from "@/lib/hero-photo";
+import { HmLatestSession } from "@/components/home/latest-session";
 import { siteIdentity } from "@/lib/jsonld";
 import { getStoryList } from "@/lib/stories/content";
 
@@ -232,6 +233,17 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
                 }}
               />
             )}
+            {next.raceAt && (
+              <HmLatestSession
+                lang={lang}
+                year={page.season}
+                round={next.round}
+                raceAt={next.raceAt}
+                names={rp.session}
+                title={t.latestSession}
+                driverBase={path("/drivers")}
+              />
+            )}
             {next.circuit?.layout && (
               <figure className="hm-map">
                 <figcaption>{t.mapHead}</figcaption>
@@ -280,6 +292,9 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
             <div className="hm-next-actions">
               <a className="hm-btn hm-btn-onred" href={path(`/predictions/${next.round}`)}>
                 {t.predictCta}
+              </a>
+              <a className="hm-more" href={path(`/weekend/${next.round}`)}>
+                {t.weekendLink}
               </a>
               {next.circuit && (
                 <a className="hm-more" href={path(`/circuits/${next.circuit.slug}`)}>

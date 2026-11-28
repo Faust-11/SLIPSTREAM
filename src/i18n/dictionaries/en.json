@@ -1255,6 +1255,8 @@
     "raceLaps": "race laps",
     "circuitLink": "Circuit →",
     "predictCta": "Make a prediction",
+    "latestSession": "Latest session",
+    "weekendLink": "Weekend results →",
     "raceStart": "Race start",
     "standings": "Championship",
     "afterRound": "After round {round}",
@@ -1672,6 +1674,27 @@
       "deletedBlocked": "Your game data has been deleted. A minimal service record stays because the account was blocked by a moderator.",
       "deleteError": "Could not delete the account right now. Please try again later.",
       "home": "Back to the site"
+    }
+  },
+  "weekendPage": {
+    "metaTitle": "{gp} {season}: schedule and session results",
+    "metaDescription": "{gp} {season}: practice, qualifying and race — schedule, weather and results shortly after each session.",
+    "sub": "Round {round} of {season}",
+    "lead": "Results appear here shortly after each session.",
+    "raceLink": "Full race results →",
+    "calendarLink": "Calendar →",
+    "circuitLink": "Circuit →",
+    "live": {
+      "dry": "dry",
+      "wet": "rain",
+      "forecast": "forecast",
+      "live": "Session in progress",
+      "waiting": "Results coming soon",
+      "all": "All results",
+      "pos": "Pos",
+      "driver": "Driver",
+      "time": "Time or gap",
+      "credit": "Preliminary data (unofficial):"
     }
   },
   "predictions": {

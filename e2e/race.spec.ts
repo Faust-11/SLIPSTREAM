@@ -150,74 +150,52 @@ const mockWeather = (page: import("@playwright/test").Page, sessions: unknown[] 
     return route.fulfill({ json: { year: 2025, round: 24, updated: "2025-12-07T00:00:00.000Z", sessions } });
   });
 
-test("/uk/seasons/2025/24: погода по сесіях — заміри, прогноз, штиль, «даних ще немає», джерела", async ({ page }) => {
+test("/uk/seasons/2025/24: погода — один короткий рядок біля кожної сесії (28.11), без окремого блока", async ({ page }) => {
   await mockWeather(page, WX_ROWS);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/uk/seasons/2025/24");
-  const rows = page.locator(".rw-tbl tbody tr");
-  await expect(rows).toHaveCount(5);
-  await expect(page.locator("#rw-h")).toHaveText("Погода на трасі");
-  // Заміри: Math.round(23,5) = 24; напрямок 184° — південь; 0 % дощу — «Сухо».
-  await expect(rows.nth(0)).toContainText("Перше тренування");
-  await expect(rows.nth(0)).toContainText("виміряно на трасі");
-  await expect(rows.nth(0).locator("td")).toHaveText(["24–25 °C", "39–54 °C", "73%", "Пд · 6 км/год", "Сухо"]);
-  await expect(rows.nth(1).locator("td")).toHaveText(["24–25 °C", "39–54 °C", "73%", "штиль", "Дощ · 35% часу"]);
-  // Прогноз: траси нема, напрямок 315° — північний захід, дощ із кількістю опадів.
-  await expect(rows.nth(2)).toContainText("прогноз");
-  await expect(rows.nth(2).locator("td")).toHaveText(["19 °C", "—", "60%", "ПнЗх · 12 км/год", "Дощ · 0,4 мм"]);
-  await expect(rows.nth(3)).toContainText("даних ще немає");
-  await expect(rows.nth(3).locator("td")).toHaveText(["—", "—", "—", "—", "—"]);
-  await expect(rows.nth(4).locator("td").nth(4)).toHaveText("Ясно");
-  await expect(page.locator(".rw-credit a[href='https://openf1.org']")).toHaveText("OpenF1");
-  await expect(page.locator(".rw-credit a[href='https://www.met.no/en']")).toHaveText("MET Norway");
-  // Телефон: таблиця ховається, замість неї — картки з підписами полів.
+  const lines = page.locator(".rc-tl li .wk-wx");
+  await expect(lines).toHaveCount(5);
+  await expect(lines.nth(0)).toHaveText("24 °C · сухо");
+  await expect(lines.nth(1)).toHaveText("24 °C · дощ");
+  await expect(lines.nth(2)).toHaveText("19 °C · дощ (прогноз)");
+  await expect(lines.nth(3)).toHaveText("");
+  await expect(lines.nth(4)).toHaveText("21 °C · сухо (прогноз)");
+  await expect(page.locator(".rw")).toHaveCount(0);
+  await expect(page.locator(".wk-credit a[href='https://www.met.no/en']")).toHaveText("MET Norway");
   await page.setViewportSize({ width: 390, height: 844 });
-  await expect(page.locator(".rw-tbl")).toBeHidden();
-  const cards = page.locator(".rw-cards li");
-  await expect(cards).toHaveCount(5);
-  await expect(cards.nth(0).locator("dd")).toHaveText(["24–25 °C", "39–54 °C", "73%", "Пд · 6 км/год", "Сухо"]);
-  await expect(cards.nth(0).locator("dt").first()).toHaveText("Повітря");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 });
 
-test("/seasons/2025/24 (англійською): назви, одиниці й множина «часу»", async ({ page }) => {
+test("/seasons/2025/24 (англійською): коротка погода", async ({ page }) => {
   await mockWeather(page, WX_ROWS);
-  await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/seasons/2025/24");
-  await expect(page.locator("#rw-h")).toHaveText("Weather at the track");
-  const rows = page.locator(".rw-tbl tbody tr");
-  await expect(rows.nth(1).locator("td")).toHaveText(["24–25 °C", "39–54 °C", "73%", "calm", "Rain · 35% of the time"]);
-  await expect(rows.nth(2).locator("td")).toHaveText(["19 °C", "—", "60%", "NW · 12 km/h", "Rain · 0.4 mm"]);
+  await expect(page.locator(".rc-tl li .wk-wx").nth(1)).toHaveText("24 °C · rain");
 });
 
-test("погода: нічого не дали джерела (усі «none», 500, 404) — блоку немає, а сторінка цілу й без помилок", async ({ page }) => {
-  for (const reply of [WX_ROWS.map((s) => ({ ...s, state: "none", source: null, data: null })), 500, 404] as const) {
+test("погода: джерела нічого не дали (500, 404) — рядки порожні, сторінка ціла", async ({ page }) => {
+  for (const reply of [500, 404] as const) {
     await page.unrouteAll();
-    await mockWeather(page, reply as unknown[] | number);
+    await mockWeather(page, reply);
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(e.message));
     const done = page.waitForResponse("**/api/weather/**");
     await page.goto("/uk/seasons/2025/24");
     await done;
     await expect(page.locator(".rc-tl li")).toHaveCount(5);
-    await expect(page.locator(".rw")).toHaveCount(0);
+    await expect(page.locator(".wk-wx").first()).toHaveText("");
     expect(errors).toEqual([]);
   }
 });
 
-test("погода: сезон до 2023 — ні блока, ні запиту; спринт-вікенд 2023 — п'ять рядків", async ({ page }) => {
+test("погода й результати: сезон до 2023 — жодного запиту", async ({ page }) => {
   const asked: string[] = [];
-  page.on("request", (r) => r.url().includes("/api/weather/") && asked.push(r.url()));
+  page.on("request", (r) => /\/api\/(weather|weekend)\//.test(r.url()) && asked.push(r.url()));
   await page.goto("/uk/seasons/2022/1");
   await page.locator("html[data-hydrated]").waitFor({ state: "attached" });
   await page.waitForTimeout(500);
-  await expect(page.locator(".rw")).toHaveCount(0);
+  await expect(page.locator(".wk-wx")).toHaveCount(0);
   expect(asked).toEqual([]);
-  const rows = ["FP1", "Q", "SQ", "SR", "R"].map((kind, i) => ({ kind, state: "done", source: "openf1", data: measured(), start: `2023-04-2${8 + (i > 1 ? 1 : 0)}T0${i}:30:00.000Z`, end: `2023-04-2${8 + (i > 1 ? 1 : 0)}T0${i + 1}:30:00.000Z` }));
-  await mockWeather(page, rows);
-  await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto("/uk/seasons/2023/4");
-  await expect(page.locator(".rw-tbl tbody tr")).toHaveCount(5);
-  await expect(page.locator(".rw-tbl tbody th b")).toHaveText(["Перше тренування", "Кваліфікація", "Спринт-кваліфікація", "Спринт", "Гонка"]);
 });
 
 test("/api/weather: сезон до 2023 і неіснуюча гонка — 404; у e2e джерела недоступні — 200 без даних, а не 500", async ({ request }) => {

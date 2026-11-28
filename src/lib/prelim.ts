@@ -12,9 +12,9 @@ export type OpenResult = {
   dns?: boolean;
   dsq?: boolean;
   /** Секунди (переможець — повний час; решта — іноді теж повний, іноді null). */
-  duration?: number | number[] | null;
+  duration?: number | (number | null)[] | null;
   /** Секунди відриву, або рядок «+1 LAP» для пілота, що відстав на коло. */
-  gap_to_leader?: number | string | number[] | null;
+  gap_to_leader?: number | string | (number | null)[] | null;
 };
 export type OpenDriver = {
   driver_number: number;
@@ -50,6 +50,8 @@ export type PrelimRow = {
 export type PrelimResults = { year: number; round: number; sessionKey: number; updated: string; rows: PrelimRow[] };
 
 const num = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
+/** Кваліфікація: OpenF1 віддає [Q1, Q2, Q3] (null — відрізок без пілота) — беремо останній, у якому пілот їхав. */
+const lastOf = <T,>(v: T): unknown => (Array.isArray(v) ? [...v].reverse().find((x) => x !== null && x !== undefined) : v);
 const ms = (sec: number) => Math.round(sec * 1000);
 
 /** Відрив: число секунд → мс; «+1 LAP» / «+2 LAPS» → відстав на кола; решта (null, масив, сміття) → нічого. */
@@ -131,8 +133,8 @@ export function buildRows(results: OpenResult[], drivers: OpenDriver[], match: D
     const shown = known ? display(known.id) : null;
     const open = d ? splitOpenName(d) : { first: "", last: `#${r.driver_number}` };
     const status: PrelimStatus = r.dsq ? "dsq" : r.dns ? "dns" : r.dnf ? "dnf" : "finished";
-    const dur = num(r.duration);
-    const { gapMs, lapsDown } = parseGap(r.gap_to_leader);
+    const dur = num(lastOf(r.duration));
+    const { gapMs, lapsDown } = parseGap(lastOf(r.gap_to_leader));
     return {
       position: num(r.position),
       number: r.driver_number,

@@ -4,7 +4,7 @@ import { cache } from "react";
 import { Term, TermPopover } from "@/components/glossary/term";
 import { LapChart } from "@/components/race/lap-chart";
 import { RaceVideo } from "@/components/race/race-video";
-import { RaceWeather } from "@/components/race/race-weather";
+import { SessionResults, SessionWeatherLine, WeekendCredit, WeekendLive } from "@/components/weekend/weekend-live";
 import { PageCredits } from "@/components/teams/page-credits";
 import { locales, type Locale } from "@/i18n/config";
 import { fill } from "@/i18n/fill";
@@ -399,38 +399,54 @@ export default async function RacePage(props: Props) {
               </h2>
               {page.sessions.some((s) => s.real) && <span className="rc-src">{t.weekendSub}</span>}
             </div>
-            <ol className="rc-tl" role="list">
-              {page.sessions.map((s, i) => (
-                <li key={i} className={s.kind === "R" ? "rc-race" : undefined}>
-                  {s.at && (
-                    <span className="rc-tl-day">
-                      <time dateTime={s.at}>{sessFmt[lang].format(utc(s.at))}</time>
-                      {s.real && <> · {hhmm(s.at)} UTC</>}
-                    </span>
-                  )}
-                  <b>{s.kind === "R" && raceLaps ? fill(plural(raceLaps, lang, t.raceLaps), { n: raceLaps }) : t.session[s.kind]}</b>
-                  {s.best && (
-                    <span className="rc-tl-res">
-                      {rich(s.kind === "R" || s.kind === "SR" ? t.wonBy : t.fastestIn, {
-                        name: <DriverLink d={s.best.driver} lang={lang} short />,
-                      })}
-                      {s.best.ms !== null && <span className="num"> · {lapTime(s.best.ms)}</span>}
-                    </span>
-                  )}
-                </li>
-              ))}
-            </ol>
-            {/* Погода: клієнтський острів (сторінка статична); заміри OpenF1 є з 2023 року. */}
-            {page.year >= WEATHER_FROM_YEAR && (
-              <RaceWeather
-                year={page.year}
-                round={page.round}
-                locale={lang}
-                kinds={page.sessions.map((s) => s.kind)}
-                sessionNames={t.session}
-                labels={t.weather}
-              />
-            )}
+            {(() => {
+              // Погода й результати сесій — клієнтський острів (сторінка статична); дані OpenF1 є з 2023 року.
+              const live = page.year >= WEATHER_FROM_YEAR;
+              const list = (
+              <ol className="rc-tl" role="list">
+                {page.sessions.map((s, i) => (
+                  <li key={i} className={s.kind === "R" ? "rc-race" : undefined}>
+                    {s.at && (
+                      <span className="rc-tl-day">
+                        <time dateTime={s.at}>{sessFmt[lang].format(utc(s.at))}</time>
+                        {s.real && <> · {hhmm(s.at)} UTC</>}
+                      </span>
+                    )}
+                    <b>{s.kind === "R" && raceLaps ? fill(plural(raceLaps, lang, t.raceLaps), { n: raceLaps }) : t.session[s.kind]}</b>
+                    {s.best && (
+                      <span className="rc-tl-res">
+                        {rich(s.kind === "R" || s.kind === "SR" ? t.wonBy : t.fastestIn, {
+                          name: <DriverLink d={s.best.driver} lang={lang} short />,
+                        })}
+                        {s.best.ms !== null && <span className="num"> · {lapTime(s.best.ms)}</span>}
+                      </span>
+                    )}
+                    {live && (
+                      <>
+                        <SessionWeatherLine kind={s.kind} />
+                        {/* Практик і спринт-кваліфікації в базі нема — їх (і все, чого ще нема) показуємо з OpenF1. */}
+                        {!s.best && <SessionResults kind={s.kind} name={t.session[s.kind]} />}
+                      </>
+                    )}
+                  </li>
+                ))}
+              </ol>
+              );
+              return live ? (
+                <WeekendLive
+                  year={page.year}
+                  round={page.round}
+                  lang={lang}
+                  driverBase={localizedPath("/drivers", lang)}
+                  labels={{ ...dict.weekendPage.live, dnf: t.status.retired, dns: t.status.dns, dsq: t.status.dsq, lapsDown: t.lapsDown }}
+                >
+                  {list}
+                  <WeekendCredit />
+                </WeekendLive>
+              ) : (
+                list
+              );
+            })()}
           </div>
         </section>
       )}
