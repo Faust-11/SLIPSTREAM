@@ -6,7 +6,6 @@ import type { Dictionary } from "@/i18n/get-dictionary";
 import { localizedPath } from "@/i18n/paths";
 import { Brand } from "./brand";
 import { LangSwitch } from "./lang-switch";
-import { Livery } from "./livery";
 import { MainNav } from "./main-nav";
 import { MobileMenu } from "./mobile-menu";
 
@@ -41,7 +40,6 @@ export function Header({ locale, dict }: { locale: Locale; dict: Dictionary }) {
           </a>
         </div>
       </header>
-      <Livery />
     </>
   );
 }

@@ -365,3 +365,12 @@ test("29.11: телефон — ряд фільтрів гортається л�
   const gap = await chips.evaluate((e) => e.firstElementChild!.getBoundingClientRect().top - e.getBoundingClientRect().top);
   expect(gap).toBeGreaterThanOrEqual(5);
 });
+
+test("29.11: пілоти в картці команди — посилання на свої сторінки (аватар і ім'я), а не на команду", async ({ page }) => {
+  await page.goto("/uk/teams");
+  const link = page.locator(".tc .tc-dr").first();
+  const href = await link.getAttribute("href");
+  expect(href).toMatch(/^\/uk\/drivers\/[a-z0-9-]+$/);
+  await link.locator(".av").click();
+  await expect(page).toHaveURL(new RegExp(`${href}$`));
+});

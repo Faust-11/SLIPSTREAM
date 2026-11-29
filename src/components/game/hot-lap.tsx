@@ -385,7 +385,7 @@ export function HotLap({ cards, labels: L, locale }: { cards: TrackCard[]; label
                   {preferBot && bestTotal !== null ? fill(L.gNoteBot, { t: botTotal !== null ? fmtLap(botTotal) : "—" }) : bestTotal !== null ? L.gNoteBest : L.gNoteNoBest}
                 </p>
               </section>
-              <section className="gm-sheet">
+              <section className="gm-sheet gm-sheet-keys">
                 <h3>{L.controlsH}</h3>
                 <div className="gm-keys">
                   <span>

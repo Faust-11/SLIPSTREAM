@@ -4,6 +4,7 @@ import { cache } from "react";
 import { Term, TermPopover } from "@/components/glossary/term";
 import { LapChart } from "@/components/race/lap-chart";
 import { RaceVideo } from "@/components/race/race-video";
+import { ResultTabs } from "@/components/race/result-tabs";
 import { SessionResults, SessionWeatherLine, WeekendCredit, WeekendLive } from "@/components/weekend/weekend-live";
 import { PageCredits } from "@/components/teams/page-credits";
 import { locales, type Locale } from "@/i18n/config";
@@ -375,21 +376,7 @@ export default async function RacePage(props: Props) {
         </dl>
       </section>
 
-      {/* Хайлайт гонки з YouTube FORMULA 1 (запит користувача 14.11; 2024+). */}
-      {page.video && (
-        <section className="rc-sec" aria-labelledby="v-h">
-          <div className="wrap">
-            <div className="rc-head">
-              <h2 className="display" id="v-h">
-                {t.video.label}
-              </h2>
-              <span className="rc-src">{t.video.credit}</span>
-            </div>
-            <RaceVideo id={page.video.id} title={page.video.title} hd={page.video.hd} playLabel={fill(t.video.play, { title: page.video.title })} />
-          </div>
-        </section>
-      )}
-
+      {/* Порядок під банером (рішення користувача 29.11): вікенд → хайлайт → (титул) → коло за колом → результати. */}
       {page.sessions.length > 0 && (
         <section className="rc-sec" aria-labelledby="w-h">
           <div className="wrap">
@@ -448,6 +435,21 @@ export default async function RacePage(props: Props) {
                 list
               );
             })()}
+          </div>
+        </section>
+      )}
+
+      {/* Хайлайт гонки з YouTube FORMULA 1 (запит користувача 14.11; 2024+). */}
+      {page.video && (
+        <section className="rc-sec" aria-labelledby="v-h">
+          <div className="wrap">
+            <div className="rc-head">
+              <h2 className="display" id="v-h">
+                {t.video.label}
+              </h2>
+              <span className="rc-src">{t.video.credit}</span>
+            </div>
+            <RaceVideo id={page.video.id} title={page.video.title} hd={page.video.hd} playLabel={fill(t.video.play, { title: page.video.title })} />
           </div>
         </section>
       )}
@@ -551,13 +553,21 @@ export default async function RacePage(props: Props) {
               {t.results}
             </h2>
           </div>
-          <div className="rc-tables">
-            {renderResults(page.race, raceLaps ? fill(plural(raceLaps, lang, t.raceLaps), { n: raceLaps }) : t.session.R, "res-race", true)}
-            <div className="rc-side">
-              {page.quali.length > 0 && renderQuali(page.quali, t.quali, "res-q")}
-              {page.sprint.length > 0 && renderResults(page.sprint, t.sprint, "res-sr", false)}
-              {page.sprintQuali.length > 0 && renderQuali(page.sprintQuali, t.sprintQuali, "res-sq")}
-            </div>
+          {/* Вкладки в хронологічному порядку вікенду (29.11): спринт-кваліфікація, спринт, кваліфікація, гонка; відкрита — гонка. */}
+          <div className="rc-results">
+            <ResultTabs
+              label={t.results}
+              tabs={[
+                ...(page.sprintQuali.length > 0 ? [{ id: "res-sq", label: t.sprintQuali, panel: renderQuali(page.sprintQuali, t.sprintQuali, "res-sq-c") }] : []),
+                ...(page.sprint.length > 0 ? [{ id: "res-sr", label: t.sprint, panel: renderResults(page.sprint, t.sprint, "res-sr-c", false) }] : []),
+                ...(page.quali.length > 0 ? [{ id: "res-q", label: t.quali, panel: renderQuali(page.quali, t.quali, "res-q-c") }] : []),
+                {
+                  id: "res-race",
+                  label: t.session.R,
+                  panel: renderResults(page.race, raceLaps ? fill(plural(raceLaps, lang, t.raceLaps), { n: raceLaps }) : t.session.R, "res-race-c", true),
+                },
+              ]}
+            />
           </div>
         </div>
       </section>

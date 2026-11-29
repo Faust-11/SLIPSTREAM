@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Brand } from "@/components/site/brand";
 import { navItems } from "@/config/nav";
-import { Livery } from "@/components/site/livery";
 import "@/components/site/site.css";
 import { ThemeScript } from "@/components/theme/theme-script";
 import { locales } from "@/i18n/config";
@@ -41,7 +40,6 @@ export default async function GlobalNotFound() {
             ))}
           </div>
         </header>
-        <Livery />
         <main id="main">
           {dicts.map(({ locale, dict }) => (
             <section key={locale} lang={locale} data-nf={locale} className="section-hero not-found">
