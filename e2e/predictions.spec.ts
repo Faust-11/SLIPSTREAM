@@ -443,3 +443,51 @@ test.describe("API /api/predictions", () => {
     expect(res.headers()["cache-control"]).toBe("no-store");
   });
 });
+
+test.describe("попередні очки (OpenF1, 29.11)", () => {
+  test("етап закрито, офіційних очок ще нема — «≈» за результатами OpenF1 тією ж схемою; офіційні — без позначки; гонка ще йде — «—»", async ({ page }) => {
+    const podium = [ANTONELLI, VERSTAPPEN, RUSSELL, null, null, null, null, null, null, null];
+    await page.route("**/api/predictions?*", (r) =>
+      r.fulfill({
+        json: {
+          now: Date.now(),
+          deadline: new Date(Date.now() - 3_600_000).toISOString(),
+          closed: true,
+          signedIn: false,
+          user: null,
+          mine: null,
+          unavailable: false,
+          revealed: [
+            { kind: "Q", player: "Ось", picks: podium, dnfTeam: null, allFinish: false, points: null },
+            { kind: "Q", player: "Офіційний", picks: [RUSSELL, null, null, null, null, null, null, null, null, null], dnfTeam: null, allFinish: false, points: 5 },
+            { kind: "R", player: "Ось", picks: podium, dnfTeam: null, allFinish: true, points: null },
+          ],
+        },
+      }),
+    );
+    const row = (number: number, position: number) => ({ position, number, id: null, slug: null, name: `#${number}`, team: null, color: null, laps: 20, points: 0, status: "finished", timeMs: 80_000 + position, gapMs: null, lapsDown: null });
+    await page.route("**/api/weekend/**", (r) =>
+      r.fulfill({
+        json: {
+          year: YEAR,
+          round: 22,
+          updated: new Date().toISOString(),
+          sessions: [
+            { kind: "Q", start: null, end: null, state: "done", rows: [row(12, 1), row(3, 2), row(63, 3)] },
+            { kind: "R", start: null, end: null, state: "live", rows: [] },
+          ],
+        },
+      }),
+    );
+    await page.goto("/predictions/22");
+    const q = page.getByRole("region", { name: "Qualifying predictions" });
+    // Подіум точно: 10 + 8 + 6 + 10 бонус = 34 (play.score_round дав би те саме). Рядок з попередніми очками вгорі.
+    await expect(q.getByRole("row", { name: /Ось/ }).locator(".pd-prov")).toHaveText(/≈ 34/);
+    await expect(q.getByRole("row", { name: /Офіційний/ })).toContainText("5");
+    await expect(q.getByRole("row", { name: /Офіційний/ }).locator(".pd-prov")).toHaveCount(0);
+    await expect(q).toContainText("provisional");
+    const r = page.getByRole("region", { name: "Race predictions" });
+    await expect(r.getByRole("row", { name: /Ось/ }).locator(".pd-prov")).toHaveCount(0);
+    await expect(r.getByRole("row", { name: /Ось/ })).toContainText("—");
+  });
+});

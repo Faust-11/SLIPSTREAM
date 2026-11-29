@@ -1817,6 +1817,8 @@
       "revealed": {
         "h": "Players' predictions",
         "lead": "Once predictions close, everyone's predictions are public. Points appear after the race.",
+        "provisional": "Points marked «≈» are provisional: from unofficial OpenF1 data (about 35 minutes after the session). Final points follow the official results, usually a few hours later; post-race penalties can change them.",
+        "provisionalMark": "provisional",
         "none": "Nobody made a prediction for this round.",
         "player": "Player",
         "points": "Points",
