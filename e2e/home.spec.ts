@@ -109,11 +109,12 @@ test("схема наступної траси: значок рухається 
   await expect(page.locator(".hm-next-a .hm-map-car")).toBeHidden();
 });
 
-test("гонка стартувала до оновлення даних: «стартувала», відлік — до етапу 22 (як календар)", async ({ page }) => {
-  await page.clock.setFixedTime(new Date("2026-11-22T05:00:00Z"));
+test("гонка йде: у картці цього Гран-прі «триває», без відліку до наступного етапу (відгук 29.11)", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-11-22T05:00:00Z")); // Лас-Вегас стартував о 04:00, завершиться до 07:00
   await page.goto("/uk");
-  await expect(page.locator(".hm-count-note")).toContainText("етап 22");
-  await expect(page.locator(".hm-count b").first()).toHaveText("7"); // 22.11 05:00 → Катар 29.11 16:00 = 7 дн 11 год
+  await page.locator("html[data-hydrated]").waitFor({ state: "attached" });
+  await expect(page.locator(".hm-next-a .hm-count-note")).toContainText("Гонка етапу 21 триває");
+  await expect(page.locator(".hm-next-a .hm-count")).toHaveCount(0);
 });
 
 test("чемпіонат і рекорди (1280): низ трьох списків рекордів = низ панелі заліку; «Повний залік» — рівні відступи (відгук 15.11)", async ({ page }) => {

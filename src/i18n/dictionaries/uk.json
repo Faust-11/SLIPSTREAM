@@ -1278,6 +1278,7 @@
     "creditsPhotos": "Фото",
     "creditsPortraits": "Портрети пілотів",
     "countdownThen": "Далі — етап {round}, {gp}:",
+    "raceLive": "Гонка етапу {round} триває — результати з'являться після фінішу й оновлення даних.",
     "finalStandings": "Підсумок сезону {season}",
     "newsLoading": "Завантажуємо новини…",
     "morePosts": "Усі пости журналістів →",

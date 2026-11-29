@@ -1278,6 +1278,7 @@
     "creditsPhotos": "Photos",
     "creditsPortraits": "Driver portraits",
     "countdownThen": "Next up — round {round}, {gp}:",
+    "raceLive": "Round {round} is under way — results will appear after the finish and the next data update.",
     "finalStandings": "Final {season} standings",
     "newsLoading": "Loading news…",
     "morePosts": "All journalists' posts →",
