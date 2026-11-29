@@ -65,6 +65,7 @@ beforeEach(() => {
   current = () => base();
   vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
     fetches.push(String(input));
+    if (String(input).startsWith("/api/weekend")) return new Response(JSON.stringify({ sessions: [] }), { status: 200 }); // попередні очки — сесій ще нема
     return new Response(JSON.stringify(current()), { status: 200 });
   });
 });
@@ -178,13 +179,14 @@ describe("годинник: клієнт каже «закрито», серве
     const other = { kind: "Q" as const, player: "Other", picks: ten(1, 2, 3), dnfTeam: null, allFinish: false, points: null };
     current = () => (++calls >= 3 ? base({ closed: true, deadline: new Date(Date.now() - 120_000).toISOString(), revealed: [other] }) : lagging());
     mount();
-    await until(() => fetches.length >= 2);
+    const count = () => fetches.filter((u) => u.startsWith("/api/predictions")).length;
+    await until(() => count() >= 2);
     await flush(2100);
     await until(() => calls >= 3);
     expect(await screen.findByRole("row", { name: /Other/ })).toBeInTheDocument(); // чужі прогнози справді підтягнулись
-    const after = fetches.length;
+    const after = count();
     await flush(60_000);
-    expect(fetches.length).toBe(after);
+    expect(count()).toBe(after);
   });
 
   it("перехід відкрито → закрито переносить фокус на блок стану (форма розмонтовується разом з фокусом)", async () => {
