@@ -49,6 +49,7 @@ function usePrelimActual(on: boolean, locale: Locale, year: number, round: numbe
     const load = () => {
       fetch(`/api/weekend/${locale}/${year}/${round}`, { signal: ctl.signal })
         .then((r) => (r.ok ? (r.json() as Promise<WeekendResults>) : null))
+        .then((d) => (Array.isArray(d?.sessions) ? d : null)) // чужа форма відповіді — як «даних нема», не падаємо
         .catch(() => null)
         .then((d) => {
           if (ctl.signal.aborted) return;
