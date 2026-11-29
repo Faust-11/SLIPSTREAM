@@ -40,7 +40,7 @@ describe("SeasonBoard (/predictions)", () => {
     expect(spy.mock.calls[0]![0]).toBe("/api/predictions/standings/2026");
     expect(screen.getByText("Гран-прі Абу-Дабі")).toBeInTheDocument();
     expect(screen.queryByText("Гран-прі Катару")).toBeNull();
-    expect(screen.getByRole("link", { name: text.make })).toHaveAttribute("href", "/uk/predictions/24");
+    expect(screen.getByRole("link", { name: "Прогноз на етап 24" })).toHaveAttribute("href", "/uk/predictions/24");
     expect(screen.getByText("Сезон 2026 · гра стартує")).toBeInTheDocument();
   });
   it("перші 10 + «ви» нижче через «· · ·»; решта — під «Показати всіх»; місця нарівно позначено", async () => {
