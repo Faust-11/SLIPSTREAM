@@ -2,6 +2,7 @@ import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import uk from "@/i18n/dictionaries/uk.json";
+import { fill } from "@/i18n/fill";
 import type { PickDriver, PickTeam } from "@/lib/data/predictions";
 import { PredictionApp } from "../prediction-app";
 import type { NickText } from "@/components/auth/nick-form";
@@ -54,7 +55,7 @@ let fetches: string[];
 
 function mount(deadlineAt: string | null = null) {
   return render(
-    <PredictionApp text={text} nickText={nickText} locale="uk" year={2026} round={22} deadlineAt={deadlineAt} drivers={drivers} teams={teams} loginHref="/uk/login" selfHref="/uk/predictions/22" />,
+    <PredictionApp text={text} nickText={nickText} locale="uk" year={2026} round={22} deadlineAt={deadlineAt} drivers={drivers} teams={teams} loginHref="/uk/login" selfHref="/uk/predictions/22" profileHref="/uk/profile#r-22" />,
   );
 }
 
@@ -201,5 +202,31 @@ describe("годинник: клієнт каже «закрито», серве
     const region = await screen.findByRole("region", { name: t.deadlineLabel });
     await waitFor(() => expect(region).toHaveFocus());
     expect(within(document.body).queryAllByLabelText(/^Місце 1(\D|$)/)).toHaveLength(0);
+  });
+});
+
+describe("підсумок етапу (фаза 9d)", () => {
+  it("закрито й оцінено — «Підсумок етапу» з плашкою «Ваш етап» над «Вашим прогнозом»; посилання на розбір у профілі", async () => {
+    current = () =>
+      base({
+        closed: true,
+        deadline: new Date(T0 - 3600_000).toISOString(),
+        revealed: [],
+        summary: [
+          { player: "Max", q: 10, r: 20, total: 30, place: 1 },
+          { player: "Other", q: 5, r: null, total: 5, place: 2 },
+        ],
+      });
+    const { container } = mount();
+    const h = await screen.findByRole("heading", { name: text.summary.h });
+    const mineH = screen.getByRole("heading", { name: t.mine.h });
+    expect(h.compareDocumentPosition(mineH) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByRole("link", { name: text.summary.toProfile })).toHaveAttribute("href", "/uk/profile#r-22");
+    expect(container.querySelector(".pd-you-strip")).toHaveTextContent("місце з 2");
+  });
+  it("відкрито — підсумку немає; закрито без summary (збій читання) — теж немає, решта сторінки працює", async () => {
+    mount();
+    await screen.findByText(fill(t.playingAs, { nick: "Max" }));
+    expect(screen.queryByRole("heading", { name: text.summary.h })).toBeNull();
   });
 });

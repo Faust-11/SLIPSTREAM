@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const session = vi.hoisted(() => ({ currentPlayer: vi.fn() }));
-const rest = vi.hoisted(() => ({ getDeadline: vi.fn(), getMyPredictions: vi.fn(), getRevealed: vi.fn(), savePrediction: vi.fn() }));
+const rest = vi.hoisted(() => ({ getDeadline: vi.fn(), getMyPredictions: vi.fn(), getRevealed: vi.fn(), getRoundSummary: vi.fn(), savePrediction: vi.fn() }));
 const profile = vi.hoisted(() => ({ getProfile: vi.fn() }));
 vi.mock("@/lib/play/session", () => session);
 vi.mock("@/lib/play/predictions-rest", () => rest);
@@ -27,6 +27,7 @@ beforeEach(() => {
   Object.values({ ...session, ...rest, ...profile }).forEach((f) => f.mockReset());
   session.currentPlayer.mockResolvedValue({ cfg: CFG, user: null, unavailable: false });
   rest.getDeadline.mockResolvedValue({ ok: true, deadline: new Date(Date.now() + 3600_000).toISOString() });
+  rest.getRoundSummary.mockResolvedValue({ ok: true, rows: [] });
 });
 
 describe("GET — стан етапу", () => {

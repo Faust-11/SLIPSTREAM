@@ -28,7 +28,7 @@ describe("GET /api/session: позначка outlap_in (/code-review high)", () 
   it("гравець є — нічого не знімаємо; вимкнений вхід (503) — теж", async () => {
     m.currentPlayer.mockResolvedValue({ cfg, user: { userId: "u", accessToken: "a" }, unavailable: false });
     m.getProfile.mockResolvedValue({ ok: true, profile: { nick: "Max", publicName: "Max" } });
-    expect(await (await GET()).json()).toEqual({ user: { nick: "Max", profile: true }, unavailable: false });
+    expect(await (await GET()).json()).toEqual({ user: { nick: "Max", publicName: "Max", profile: true }, unavailable: false });
     m.currentPlayer.mockResolvedValue(null);
     expect((await GET()).status).toBe(503);
     expect(m.clearPlaySession).not.toHaveBeenCalled();

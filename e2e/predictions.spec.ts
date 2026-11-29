@@ -491,3 +491,144 @@ test.describe("попередні очки (OpenF1, 29.11)", () => {
     await expect(r.getByRole("row", { name: /Ось/ })).toContainText("—");
   });
 });
+
+/**
+ * Фаза 9d: таблиця сезону й зал слави (/predictions), підсумок етапу (/predictions/<етап>), «Мій сезон» (/profile). Очок фейк не
+ * рахує — його подання порожні (так перевіряється справжній шлях «порожньо»); заповнені таблиці підставляються в браузері
+ * (page.route), без спільного стану фейку між паралельними тестами.
+ */
+test.describe("таблиці гри (фаза 9d)", () => {
+  const row = (player: string, place: number, points: number, rounds = 8, eligible = true) => ({ player, place, points, rounds, eligible });
+  const season = {
+    season: YEAR,
+    roundsCounted: 8,
+    minRounds: 4,
+    rows: [
+      row("apex_hunter", 1, 312),
+      row("Лусаїл", 2, 290),
+      ...Array.from({ length: 13 }, (_, i) => row(`player_${i + 3}`, i + 3, 280 - i * 10)),
+      row("newbie_77", 16, 60, 3, false),
+    ],
+    champions: [{ season: 2025, player: "apex_hunter", points: 81, roundsPlayed: 1, roundsCounted: 1 }],
+    closed: false,
+  };
+  const summary = [
+    { player: "apex_hunter", q: 30, r: 51, total: 81, place: 1 },
+    { player: "Паддок", q: 22, r: 53, total: 75, place: 2 },
+    { player: "solo", q: null, r: 12, total: 12, place: 3 },
+  ];
+
+  test("список: справжній API (порожньо) — пояснення й кнопка; зал слави «гра стартує»; відповідь з кешем ISR, без даних гравця", async ({ page }) => {
+    await page.goto("/predictions");
+    await expect(page.getByRole("heading", { name: `Season ${YEAR} standings` })).toBeVisible();
+    await expect(page.getByText("The table appears after the first round with results.")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Hall of fame" })).toBeVisible();
+    await expect(page.getByText(`Season ${YEAR} · the game is starting`)).toBeVisible();
+    const res = await page.request.get(`/api/predictions/standings/${YEAR}`);
+    expect(res.status()).toBe(200);
+    expect(res.headers()["cache-control"]).toMatch(/s-maxage=60/);
+    const body = await res.json();
+    expect(body).toMatchObject({ season: YEAR, rows: [], champions: [], closed: false });
+    expect(JSON.stringify(body)).not.toMatch(/user_id|email|@/);
+    expect((await page.request.get("/api/predictions/standings/abcd")).status()).toBe(404);
+  });
+
+  for (const scheme of ["light", "dark"] as const)
+    for (const width of [320, 1280])
+      test(`список: таблиця сезону й зал слави — без прокрутки сторінки вбік і без порушень axe: ${scheme}, ${width} px`, async ({ page }) => {
+        await page.emulateMedia({ colorScheme: scheme });
+        await page.setViewportSize({ width, height: 900 });
+        await page.route("**/api/predictions/standings/**", (r) => r.fulfill({ json: season }));
+        await page.goto("/predictions");
+        const table = page.getByRole("region", { name: `Season ${YEAR} standings` });
+        await expect(table.getByRole("row")).toHaveCount(11); // заголовок + перші 10
+        await expect(page.getByText("Show all 16 players")).toBeVisible();
+        await expect(table.getByRole("row", { name: /apex_hunter/ })).toHaveClass(/pd-p1/);
+        await expect(table.getByTitle("Game champion 2025")).toBeVisible();
+        await expect(page.getByText(`Season ${YEAR} · in progress`)).toBeVisible();
+        await expect(page.getByText("2025 champion", { exact: true })).toBeVisible();
+        await page.getByText("Show all 16 players").click();
+        await expect(page.getByRole("region", { name: "Rest of the table" }).getByRole("row", { name: /newbie_77/ })).toContainText("1 to go");
+        expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+        await expectNoA11yViolations(page);
+      });
+
+  for (const scheme of ["light", "dark"] as const)
+    test(`етап: «Підсумок етапу» з плашкою «Ваш етап» над вашим прогнозом; 320 px і axe: ${scheme}`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: scheme });
+      await page.setViewportSize({ width: 320, height: 800 });
+      await page.route("**/api/predictions?*", (r) =>
+        r.fulfill({
+          json: {
+            now: Date.now(),
+            deadline: new Date(Date.now() - 3_600_000).toISOString(),
+            closed: true,
+            signedIn: true,
+            user: { nick: "Паддок", publicName: "Паддок" },
+            mine: { Q: null, R: null },
+            unavailable: false,
+            revealed: [],
+            summary,
+          },
+        }),
+      );
+      await page.goto("/predictions/22");
+      await expect(page.getByRole("heading", { name: "Round result" })).toBeVisible();
+      await expect(page.locator(".pd-you-strip")).toContainText("place of 3");
+      await expect(page.getByRole("link", { name: "Breakdown in your profile" })).toHaveAttribute("href", "/profile#r-22");
+      await expect(page.getByRole("row", { name: /solo/ })).toContainText("—");
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+      await expectNoA11yViolations(page);
+    });
+
+  test("профіль: справжній API — «ще немає оцінених»; з очками — плитки, етапи, розбір за якорем #r-24; 320 px, обидві теми, axe", async ({ page }) => {
+    await signUp(page);
+    await expect(page.getByRole("heading", { name: `My season ${YEAR}` })).toBeVisible();
+    await expect(page.getByText("No scored predictions yet.")).toBeVisible();
+
+    const ten = (...f: number[]) => [...f, ...Array(10 - f.length).fill(null)];
+    await page.route("**/api/predictions/history?*", (r) =>
+      r.fulfill({
+        json: {
+          season: YEAR,
+          publicName: "x",
+          standing: { place: 3, players: 17, points: 75, rounds: 1, roundsCounted: 1, minRounds: 1, eligible: true },
+          predictions: [
+            {
+              round: 24,
+              kind: "R",
+              picks: ten(RUSSELL, ANTONELLI),
+              dnfTeam: RED_BULL,
+              allFinish: false,
+              points: 21,
+              breakdown: { slots: [{ slot: 1, driver: RUSSELL, actual: 1, points: 10 }, { slot: 2, driver: ANTONELLI, actual: 5, points: 1 }], podiumBonus: 0, top10Bonus: 0, dnfBonus: 10 },
+            },
+            { round: 24, kind: "Q", picks: ten(RUSSELL), dnfTeam: null, allFinish: false, points: 10, breakdown: { slots: [{ slot: 1, driver: RUSSELL, actual: 1, points: 10 }], podiumBonus: 0, top10Bonus: 0, dnfBonus: 0 } },
+          ],
+          roundPlaces: [{ round: 24, place: 3, players: 17 }],
+          countedRounds: [24, 23],
+          titles: [],
+        },
+      }),
+    );
+    for (const scheme of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme: scheme });
+      await page.setViewportSize({ width: 320, height: 800 });
+      await page.goto("/profile#r-24");
+      const r24 = page.locator("#r-24");
+      await expect(r24.locator("details")).toHaveAttribute("open", "");
+      await expect(r24.getByRole("table", { name: /^Race · 21 points/ })).toBeVisible();
+      await expect(r24.getByRole("row", { name: /Red Bull/ })).toContainText("+10");
+      await expect(page.locator("#r-23")).toContainText("no prediction");
+      await expect(page.getByText("place of 17")).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+      await expectNoA11yViolations(page);
+    }
+  });
+
+  test("профіль: історія лише для ввійшлого (401), без кешу", async ({ page }) => {
+    const res = await page.request.get(`/api/predictions/history?year=${YEAR}`);
+    expect(res.status()).toBe(401);
+    expect(res.headers()["cache-control"]).toBe("no-store");
+  });
+});

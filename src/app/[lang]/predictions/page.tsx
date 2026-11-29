@@ -4,6 +4,7 @@ import { LocalTime } from "@/components/calendar/local-time";
 import { HeroTimer } from "@/components/predictions/hero-timer";
 import { RoundAction, RoundStatus } from "@/components/predictions/round-status";
 import { RoundTicket } from "@/components/predictions/round-ticket";
+import { SeasonBoard } from "@/components/predictions/season-board";
 import { PageCredits } from "@/components/teams/page-credits";
 import { fill } from "@/i18n/fill";
 import { getDictionary } from "@/i18n/get-dictionary";
@@ -42,6 +43,7 @@ export default async function PredictionsPage({ params }: Props) {
   const [h1First = "", ...h1Rest] = t.h1.split(" ");
   const heroRounds = upcoming.map((r) => ({ round: r.round, gp: r.gp, deadlineAt: r.deadlineAt, href: localizedPath(`/predictions/${r.round}`, lang) }));
   const cal = dict.calendarPage;
+
   return (
     <div className="au-page">
       <section className="au-hero pd-hero pd-hero-main">
@@ -148,6 +150,16 @@ export default async function PredictionsPage({ params }: Props) {
             </ol>
           )}
         </section>
+
+        {/* Фаза 9d (рішення користувача 29.11): таблиця сезону й зал слави — між етапами й правилами; дані — з API після гідратації. */}
+        <SeasonBoard
+          text={t}
+          locale={lang}
+          year={data.season}
+          done={data.rounds.filter((r) => r.state === "done").length}
+          total={data.rounds.length}
+          upcoming={heroRounds}
+        />
 
         <section className="pd-rules" aria-labelledby="pd-rules-h">
           <h2 className="au-h" id="pd-rules-h">

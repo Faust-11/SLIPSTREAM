@@ -10,7 +10,7 @@ export type Account =
   | { status: "loading" }
   | { status: "anon" }
   | { status: "unavailable" }
-  | { status: "user"; nick: string | null; profile: boolean };
+  | { status: "user"; nick: string | null; profile: boolean; publicName?: string | null };
 
 const SERVER: Account = { status: "anon" };
 let state: Account = { status: "loading" };
@@ -35,9 +35,9 @@ export async function refreshAccount(): Promise<void> {
   try {
     const res = await fetch("/api/session", { cache: "no-store", credentials: "same-origin" });
     if (!res.ok) return mine === seq ? set({ status: "unavailable" }) : undefined;
-    const body = (await res.json()) as { user: { nick: string | null; profile?: boolean } | null; unavailable?: boolean };
+    const body = (await res.json()) as { user: { nick: string | null; publicName?: string | null; profile?: boolean } | null; unavailable?: boolean };
     if (mine !== seq) return;
-    if (body.user) set({ status: "user", nick: body.user.nick, profile: body.user.profile !== false });
+    if (body.user) set({ status: "user", nick: body.user.nick, publicName: body.user.publicName ?? body.user.nick, profile: body.user.profile !== false });
     else set({ status: body.unavailable ? "unavailable" : "anon" });
   } catch {
     if (mine === seq) set({ status: "unavailable" });
@@ -57,7 +57,9 @@ export function setAnonymous(): void {
 export function setNick(nick: string): void {
   if (state.status !== "user") return;
   seq++;
-  set({ ...state, nick, profile: true });
+  // Публічне ім'я = нік, якщо модератор його не приховав (тоді лишається «Гравець XXXX» — play.profiles.public_name).
+  const publicName = state.publicName === undefined || state.publicName === null || state.publicName === state.nick ? nick : state.publicName;
+  set({ ...state, nick, publicName, profile: true });
 }
 
 function subscribe(listener: () => void): () => void {

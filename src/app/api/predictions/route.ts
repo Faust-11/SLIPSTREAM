@@ -2,7 +2,8 @@ import { playConfig } from "@/lib/play/config";
 import { json, readJson, sameOrigin } from "@/lib/play/http";
 import { allow, allowFrom } from "@/lib/play/limiter";
 import { isClosed, parsePrediction, parseRoundKey, type PredictionKind } from "@/lib/play/predictions";
-import { getDeadline, getMyPredictions, getRevealed, savePrediction, type MyPrediction } from "@/lib/play/predictions-rest";
+import { getDeadline, getMyPredictions, getRevealed, getRoundSummary, savePrediction, type MyPrediction } from "@/lib/play/predictions-rest";
+import type { RoundRow } from "@/lib/play/standings";
 import { getProfile } from "@/lib/play/rest";
 import { currentPlayer } from "@/lib/play/session";
 
@@ -18,7 +19,8 @@ const mineJson = (p: MyPrediction) => ({ picks: p.picks, dnfTeam: p.dnfTeam, all
  *    { nick, publicName } (nick: null — профілю ще немає, треба обрати нік; publicName — як мене бачать у таблиці: нік чи «Гравець XXXX»).
  *    «signedIn: true, user: null, unavailable: true» — ввійшов, але база недоступна: інтерфейс НЕ пропонує увійти (unknown ≠ «не ввійшов»);
  *  - mine — мої прогнози на етап (лише для ввійшлого); revealed — прогнози всіх гравців, ТІЛЬКИ коли дедлайн минув
- *    (подання бази й так нічого не віддасть раніше; зайвого запиту до дедлайну не робимо).
+ *    (подання бази й так нічого не віддасть раніше; зайвого запиту до дедлайну не робимо);
+ *  - summary — підсумок етапу (фаза 9d): очки кожного гравця за кваліфікацію й гонку та місце; [] — ще ніхто не оцінений.
  * Email у відповідь не потрапляє ніколи. Без кешу.
  */
 export async function GET(request: Request) {
@@ -48,12 +50,15 @@ export async function GET(request: Request) {
   }
 
   let revealed = null;
+  let summary: RoundRow[] | null = null;
   if (closed) {
-    const res = await getRevealed(cfg, key.year, key.round, user?.publicName ?? null);
+    const [res, sum] = await Promise.all([getRevealed(cfg, key.year, key.round, user?.publicName ?? null), getRoundSummary(cfg, key.year, key.round)]);
     if (res.ok) revealed = res.rows;
     else unavailable = true;
+    // Без підсумку сторінка лишається робочою (прогнози гравців видно) — блок підсумку просто не показується.
+    if (sum.ok) summary = sum.rows;
   }
-  return json(200, { now, deadline: deadline.deadline, closed, signedIn: !!state?.user, user, mine, revealed, unavailable });
+  return json(200, { now, deadline: deadline.deadline, closed, signedIn: !!state?.user, user, mine, revealed, summary, unavailable });
 }
 
 /**

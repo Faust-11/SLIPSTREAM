@@ -96,6 +96,7 @@ export default async function PredictionRoundPage(props: Props) {
           teams={data.teams}
           loginHref={localizedPath("/login", lang)}
           selfHref={self}
+          profileHref={`${localizedPath("/profile", lang)}#r-${card.round}`}
         />
       </div>
       <PageCredits

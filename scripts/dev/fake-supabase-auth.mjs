@@ -247,6 +247,25 @@ async function handlePredictionsFake(req, res, url, origin) {
     return json(res, 200, dl === null ? null : new Date(dl).toISOString()), true;
   }
 
+  // Таблиці гри (фаза 9d): подання season_standings / round_standings / champions. Очок фейк не рахує — подання порожні; заповнені
+  // таблиці e2e підставляє на рівні браузера (page.route), щоб паралельні тести не ділили спільний стан фейку.
+  const view = /^\/rest\/v1\/(season_standings|round_standings|champions)$/.exec(p)?.[1];
+  if (view && req.method === "GET") {
+    if (!req.headers.apikey) return json(res, 401, { message: "No API key found in request" }), true;
+    if (req.headers["accept-profile"] !== "play") return pgError(res, 406, "PGRST106", "The schema must be one of the following: f1"), true;
+    let rows = [];
+    for (const [k, v] of url.searchParams) if (v.startsWith("eq.")) rows = rows.filter((r) => String(r[k]) === v.slice(3));
+    const order = url.searchParams.get("order") ?? "";
+    if (/^season_year\.desc/.test(order)) rows = [...rows].sort((a, b) => b.season_year - a.season_year);
+    const total = rows.length;
+    const offset = Number(url.searchParams.get("offset")) || 0;
+    rows = rows.slice(offset, url.searchParams.has("limit") ? offset + Number(url.searchParams.get("limit")) : undefined);
+    const cols = (url.searchParams.get("select") ?? "*").split(",");
+    const out = cols[0] === "*" ? rows : rows.map((r) => Object.fromEntries(cols.map((c) => [c, r[c]])));
+    const headers = /count=exact/.test(req.headers.prefer ?? "") ? { "content-range": out.length ? `${offset}-${offset + out.length - 1}/${total}` : `*/${total}` } : {};
+    return json(res, 200, out, headers), true;
+  }
+
   if (p === "/rest/v1/revealed_predictions" && req.method === "GET") {
     if (!req.headers.apikey) return json(res, 401, { message: "No API key found in request" }), true;
     if (req.headers["accept-profile"] !== "play") return pgError(res, 406, "PGRST106", "The schema must be one of the following: f1"), true;
@@ -282,10 +301,13 @@ async function handlePredictionsFake(req, res, url, origin) {
   if (own) {
     const year = eq(url, "season_year");
     const round = eq(url, "round");
+    // Без фільтра етапу — увесь сезон (історія в профілі, фаза 9d); очок (вбудований scores) фейк не рахує — null.
     const rows = predictions
-      .filter((x) => x.userId === u.id && x.year === year && x.round === round)
-      .map((x) => ({ kind: x.kind, picks: x.picks, dnf_team_id: x.dnfTeam, all_finish: x.allFinish, updated_at: new Date(x.updatedAt).toISOString() }));
-    const out = project(rows, url.searchParams.get("select"), ["kind", "picks", "dnf_team_id", "all_finish", "updated_at"], res);
+      .filter((x) => x.userId === u.id && x.year === year && (Number.isNaN(round) || x.round === round))
+      .map((x) => ({ round: x.round, kind: x.kind, picks: x.picks, dnf_team_id: x.dnfTeam, all_finish: x.allFinish, updated_at: new Date(x.updatedAt).toISOString(), scores: null }));
+    // Вбудовування «scores(points,breakdown)» (кома всередині дужок) — як одна колонка.
+    const select = url.searchParams.get("select")?.replace("scores(points,breakdown)", "scores") ?? null;
+    const out = project(rows, select, ["round", "kind", "picks", "dnf_team_id", "all_finish", "updated_at", "scores"], res);
     return out ? (json(res, 200, out), true) : true;
   }
 

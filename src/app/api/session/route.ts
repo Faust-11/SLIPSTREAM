@@ -5,7 +5,8 @@ import { clearPlaySession, currentPlayer } from "@/lib/play/session";
 export const dynamic = "force-dynamic";
 
 /**
- * Хто я: { user: null } або { user: { nick } } (nick: null — профілю ще немає). Без кешу. Клієнт питає лише коли є
+ * Хто я: { user: null } або { user: { nick, publicName } } (nick: null — профілю ще немає; publicName — як мене бачать у
+ * таблицях гри: нік або «Гравець XXXX», якщо модератор приховав нік). Без кешу. Клієнт питає лише коли є
  * позначка outlap_in (src/lib/play/cookie.ts). Email у відповідь не потрапляє ніколи.
  */
 export async function GET() {
@@ -18,5 +19,6 @@ export async function GET() {
     return json(200, { user: null, unavailable: state.unavailable });
   }
   const profile = await getProfile(state.cfg, state.user.accessToken);
-  return json(200, { user: { nick: profile.ok ? (profile.profile?.nick ?? null) : null, profile: profile.ok }, unavailable: state.unavailable });
+  const p = profile.ok ? profile.profile : null;
+  return json(200, { user: { nick: p?.nick ?? null, publicName: p?.publicName ?? null, profile: profile.ok }, unavailable: state.unavailable });
 }
