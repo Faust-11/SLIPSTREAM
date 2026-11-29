@@ -71,17 +71,24 @@ async function getAll(cfg: PlayConfig, path: string, o: Opts = {}, pageSize = 10
 
 const eq = (v: string) => `eq.${encodeURIComponent(v)}`;
 
-/** Чемпіони всіх сезонів і сезон для показу (chooseSeason). */
-async function resolveSeason(cfg: PlayConfig, year: number, isr: boolean): Promise<{ season: number; champions: Champion[] } | null> {
-  const [champs, latest] = await Promise.all([
+/**
+ * Чемпіони всіх сезонів, закриті сезони й сезон для показу (chooseSeason). Закритий сезон — з play.closed_seasons (0018): він
+ * закритий і тоді, коли видимого чемпіона немає (0 чемпіонів, чемпіона заблоковано чи він видалив профіль). Поки 0018 не
+ * застосовано (подання ще нема — 404), закриті сезони — за рядками champions, як раніше.
+ */
+async function resolveSeason(cfg: PlayConfig, year: number, isr: boolean): Promise<{ season: number; champions: Champion[]; closed: Set<number> } | null> {
+  const [champs, latest, closures] = await Promise.all([
     get(cfg, "champions?select=season_year,player,points,rounds_played,rounds_counted&order=season_year.desc,player.asc&limit=500", { isr }),
     get(cfg, "season_standings?select=season_year&order=season_year.desc&limit=1", { isr }),
+    get(cfg, "closed_seasons?select=season_year&order=season_year.desc&limit=500", { isr }),
   ]);
   if (!champs || !latest) return null;
   const champions = champs.rows.map(parseChampion).filter((c): c is Champion => c !== null);
+  const closed = new Set(champions.map((c) => c.season));
+  for (const r of closures?.rows ?? []) if (typeof r.season_year === "number") closed.add(r.season_year);
   const top = latest.rows[0]?.season_year;
-  const season = chooseSeason(year, typeof top === "number" ? top : null, new Set(champions.map((c) => c.season)));
-  return { season, champions };
+  const season = chooseSeason(year, typeof top === "number" ? top : null, closed);
+  return { season, champions, closed };
 }
 
 /** Таблиця сезону + зал слави (публічно; для маршруту з ISR). */
@@ -100,7 +107,7 @@ export async function getStandings(cfg: PlayConfig, year: number): Promise<Stand
     minRounds: minRoundsFor(counted),
     rows,
     champions: base.champions,
-    closed: base.champions.some((c) => c.season === base.season),
+    closed: base.closed.has(base.season),
   };
 }
 

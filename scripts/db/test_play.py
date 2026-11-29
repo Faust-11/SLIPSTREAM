@@ -419,6 +419,11 @@ with role("anon"):
 check("anon читає champions", denied_champs >= 1)
 denied("anon не читає season_champions напряму", "select * from play.season_champions", as_role="anon")
 denied("authenticated не читає season_closures", "select * from play.season_closures", as_role="authenticated", uid=U["a"])
+# 0018: прапорець «сезон закрито» публічний — і тоді, коли чемпіонів 0 (ніхто не набрав мінімуму участі).
+ok_cs, rows_cs = attempt("select season_year, rounds_counted, min_rounds, champions from play.closed_seasons where season_year=%s", YEAR, as_role="anon")
+check("anon читає closed_seasons (0018): рік, N, мінімум, кількість чемпіонів — без даних гравців", ok_cs and rows_cs == [(YEAR, 4, 2, 1)], rows_cs)
+cols_cs = [r[0] for r in q("select column_name from information_schema.columns where table_schema='play' and table_name='closed_seasons' order by ordinal_position")]
+check("closed_seasons: лише службові колонки", cols_cs == ["season_year", "closed_at", "rounds_counted", "min_rounds", "champions"], cols_cs)
 
 # Неоцінені прогнози блокують закриття
 pid = scalar("insert into play.predictions(user_id, season_year, round, kind, picks) values (%s,%s,1,'R',%s::bigint[]) returning id", U["d"], YEAR, picks3)
