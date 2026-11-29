@@ -45,7 +45,7 @@ describe("account-store: застарілі відповіді /api/session (/co
     s.setNick("New");
     slow.resolve();
     await pending;
-    expect(s.getAccount()).toEqual({ status: "user", nick: "New", profile: true });
+    expect(s.getAccount()).toEqual({ status: "user", nick: "New", publicName: "New", profile: true });
   });
   it("два запити підряд: перемагає останній, навіть якщо відповів раніше", async () => {
     const s = await freshStore();

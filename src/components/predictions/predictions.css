@@ -830,3 +830,514 @@
   white-space: nowrap;
   color: var(--ink-soft);
 }
+
+/* ==========================================================================
+ * Фаза 9d: таблиця сезону, зал слави, підсумок етапу, «Мій сезон» у профілі (макет погоджено 29.11).
+ * Світлі поверхні, чорне — лише точково (рішення користувача 29.11: «менше чорних плашок»): жовтим — лише 1-ше місце,
+ * рядок «ви» й чемпіони; решта — рамки й текст токенами сайту (світла й темна теми).
+ * ========================================================================== */
+.pd-standings {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.pd-st-head {
+  display: grid;
+  gap: 6px;
+}
+.pd-st-head .au-h {
+  margin: 0;
+}
+.pd-meta {
+  margin: 0;
+  max-width: 80ch;
+  color: var(--ink-soft);
+  font: 500 13px/1.45 var(--f-mono);
+}
+.pd-meta b {
+  color: var(--ink);
+  font-weight: 700;
+}
+.pd-standings .pd-empty {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+}
+.pd-standings .pd-empty p {
+  margin: 0;
+  max-width: 62ch;
+}
+.pd-empty-big {
+  font: 400 clamp(16px, 1.8vw, 19px) / 1.3 var(--f-display);
+  text-transform: uppercase;
+  word-spacing: -0.3em;
+}
+
+/* Таблиця-«вежа» (як вежа хронометражу F1): місце, нік, очки, відставання. */
+.pd-tower {
+  font-size: 15px;
+}
+.pd-tower td,
+.pd-tower th {
+  padding-block: 7px;
+}
+.pd-pos {
+  position: relative;
+  width: 1%;
+}
+.pd-pos span {
+  display: inline-grid;
+  place-items: center;
+  min-width: 32px;
+  height: 32px;
+  padding: 0 4px;
+  color: var(--ink);
+  font: 400 15px/1 var(--f-display);
+  font-variant-numeric: tabular-nums;
+}
+.pd-pos i {
+  position: absolute;
+  inset-inline-end: 2px;
+  inset-block-start: 4px;
+  color: var(--ink-soft);
+  font: 700 11px/1 var(--f-mono);
+  font-style: normal;
+}
+.pd-p1 .pd-pos span {
+  background: var(--yellow);
+  color: #16181d;
+}
+.pd-pts {
+  font: 400 17px/1 var(--f-display);
+  font-variant-numeric: tabular-nums;
+}
+.pd-gap {
+  color: var(--ink-soft);
+  font: 500 13px/1 var(--f-mono);
+}
+/* «Ви»: жовтий рядок — і в колонці гравця, що прилипає. */
+.pd-tower tr.pd-me > * {
+  background: var(--yellow);
+  color: #16181d;
+}
+.pd-tower tr.pd-me .pd-gap,
+.pd-tower tr.pd-me .pd-you {
+  color: #3a3d44;
+}
+.pd-tower tr.pd-me .pd-pos span {
+  color: #16181d;
+}
+/* Не набрав мінімуму участі — приглушено, але читається (ink-soft на фоні ≥ 4.5). */
+.pd-tower tr.pd-out:not(.pd-me) > *,
+.pd-tower tr.pd-out:not(.pd-me) .pd-pos span {
+  color: var(--ink-soft);
+}
+.pd-skip td {
+  padding-block: 4px;
+  color: var(--ink-soft);
+  font: 700 13px/1 var(--f-mono);
+  letter-spacing: 0.3em;
+  text-align: center;
+}
+.pd-chip-ok,
+.pd-chip-no {
+  display: inline-block;
+  padding: 3px 8px;
+  font: 600 11px/1.2 var(--f-mono);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.pd-chip-ok {
+  border: var(--b2) solid var(--ink);
+}
+.pd-chip-no {
+  border: var(--b2) dashed var(--ink-soft);
+  color: var(--ink-soft);
+}
+.pd-champ {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-inline-start: 6px;
+  padding: 2px 6px 2px 4px;
+  background: var(--yellow);
+  color: #16181d;
+  font: 700 11px/1 var(--f-mono);
+  vertical-align: 2px;
+}
+.pd-cup {
+  flex: none;
+  width: 13px;
+  height: 13px;
+  fill: currentColor;
+}
+.pd-more {
+  display: grid;
+  gap: 10px;
+}
+.pd-more summary {
+  justify-self: start;
+  padding: 10px 0;
+  cursor: pointer;
+  font: 600 14px/1 var(--f-body);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+.pd-more summary:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* Зал слави: світла смуга з фініш-клітинкою зверху; закритий рік — суцільний, поточний — контуром. */
+.pd-hall {
+  position: relative;
+  display: grid;
+  padding: 28px 24px 12px;
+  background: var(--paper);
+  color: var(--ink);
+  border: var(--b2) solid var(--rule);
+}
+.pd-hall::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 8px;
+  background: repeating-conic-gradient(var(--ink) 0 25%, var(--paper) 0 50%) 0 0 / 8px 8px;
+}
+.pd-hall .au-h {
+  margin: 0 0 6px;
+}
+.pd-hall-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pd-hall-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 20px;
+  align-items: center;
+  padding-block: 16px;
+}
+.pd-hall-row + .pd-hall-row {
+  border-top: 1px solid var(--hair);
+}
+.pd-hall-year {
+  color: var(--ink);
+  font: 400 clamp(40px, 6vw, 72px) / 0.9 var(--f-display);
+  font-variant-numeric: tabular-nums;
+}
+.pd-hall-open .pd-hall-year {
+  color: transparent;
+  -webkit-text-stroke: 2px var(--ink-soft);
+}
+.pd-hall-row > div {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.pd-hall-row p {
+  margin: 0;
+}
+.pd-hall-k {
+  color: var(--ink-soft);
+  font: 600 12px/1.3 var(--f-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.pd-hall-v {
+  max-width: 62ch;
+  color: var(--ink-soft);
+}
+.pd-hall-v b {
+  color: var(--ink);
+}
+.pd-hall-names {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  font: 400 clamp(18px, 2.4vw, 26px) / 1.1 var(--f-display);
+  text-transform: uppercase;
+  word-spacing: -0.3em;
+}
+.pd-hall-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px 10px;
+}
+.pd-hall-names b {
+  padding: 4px 8px 2px;
+  background: var(--yellow);
+  color: #16181d;
+  font-weight: 400;
+}
+.pd-hall-names .pd-cup {
+  width: 22px;
+  height: 22px;
+  fill: var(--ink);
+}
+.pd-hall-sep {
+  color: var(--ink-soft);
+  font: 500 14px/1 var(--f-mono);
+  text-transform: none;
+}
+
+/* Сторінка етапу: «Ваш етап» — жовта плашка над таблицею підсумку. */
+.pd-you-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 28px;
+  padding: 16px 20px;
+  background: var(--yellow);
+  color: #16181d;
+  border: var(--b) solid #16181d;
+}
+.pd-you-strip p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 10px;
+  margin: 0;
+}
+.pd-you-k {
+  font: 600 12px/1 var(--f-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.pd-you-place,
+.pd-you-pts {
+  font: 400 clamp(30px, 4vw, 44px) / 1 var(--f-display);
+  font-variant-numeric: tabular-nums;
+}
+.pd-you-strip span {
+  font-weight: 600;
+}
+.pd-you-strip .btn {
+  margin-inline-start: auto;
+  color: #16181d;
+  border-color: #16181d;
+}
+
+/* Профіль: «Мій сезон» — плитки, етапи (розгортаються), розбір слотів. */
+.pf-season {
+  gap: 16px;
+}
+.pf-tiles b {
+  font-variant-numeric: tabular-nums;
+}
+.pf-h3 {
+  margin: 10px 0 0;
+  color: var(--ink-soft);
+  font: 600 13px/1.2 var(--f-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.pf-rounds {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: var(--b2) solid var(--rule);
+  background: var(--paper);
+}
+.pf-round {
+  scroll-margin-top: 96px;
+}
+.pf-round + .pf-round {
+  border-top: 1px solid var(--hair);
+}
+.pf-round summary,
+.pf-skip {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto auto;
+  gap: 8px 18px;
+  align-items: center;
+  padding: 12px 16px;
+}
+.pf-round summary {
+  cursor: pointer;
+  list-style: none;
+}
+.pf-round summary::-webkit-details-marker {
+  display: none;
+}
+.pf-round summary::after {
+  content: "";
+  grid-column: 5;
+  width: 10px;
+  height: 10px;
+  border-right: 2px solid var(--ink);
+  border-bottom: 2px solid var(--ink);
+  transform: rotate(45deg) translateY(-3px);
+  transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.pf-round details[open] summary::after {
+  transform: rotate(225deg) translateY(-3px);
+}
+.pf-round summary:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: -3px;
+}
+.pf-round summary:hover {
+  background: var(--paper-2);
+}
+.pf-no {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: var(--b2) solid var(--ink);
+  color: var(--ink);
+  font: 400 15px/1 var(--f-display);
+}
+.pf-gp {
+  min-width: 0;
+  font-weight: 700;
+}
+.pf-parts {
+  display: flex;
+  gap: 14px;
+  color: var(--ink-soft);
+  font: 500 13px/1 var(--f-mono);
+}
+.pf-parts b {
+  color: var(--ink);
+}
+.pf-sum {
+  font: 500 13px/1 var(--f-mono);
+  white-space: nowrap;
+}
+.pf-sum b {
+  margin-inline-end: 6px;
+  font: 400 18px/1 var(--f-display);
+}
+.pf-skip .pf-no {
+  border-color: var(--ink-soft);
+  border-style: dashed;
+  color: var(--ink-soft);
+}
+.pf-skip .pf-gp {
+  color: var(--ink-soft);
+  font-weight: 500;
+}
+.pf-miss {
+  grid-column: 3 / -1;
+  color: var(--ink-soft);
+  font: 500 13px/1 var(--f-mono);
+}
+.pf-detail {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  padding: 4px 16px 18px;
+}
+.pf-detail .pd-table {
+  width: 100%;
+}
+.pf-detail > .pd-meta {
+  grid-column: 1 / -1;
+}
+.pd-break caption {
+  padding-bottom: 10px;
+}
+.pd-break td,
+.pd-break th {
+  padding-block: 6px;
+}
+.pd-break .pd-hit td:nth-child(4) {
+  font-weight: 700;
+}
+.pd-break .pd-hit .pd-pts {
+  color: var(--ink);
+  font-size: 18px;
+}
+.pd-break .pd-near td:nth-child(4),
+.pd-break .pd-miss > * {
+  color: var(--ink-soft);
+}
+.pd-break .pd-bonus th {
+  font-weight: 500;
+}
+.pd-break .pd-bonus > * {
+  background: var(--paper-2);
+}
+.pf-titles {
+  display: grid;
+  gap: 10px;
+}
+.pf-titles .au-h {
+  margin: 0;
+}
+.pf-title-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pf-title-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font: 400 clamp(16px, 2vw, 20px) / 1.2 var(--f-display);
+  text-transform: uppercase;
+  word-spacing: -0.3em;
+}
+.pf-title-list .pd-cup {
+  width: 22px;
+  height: 22px;
+}
+
+@media (max-width: 900px) {
+  .pf-detail {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 640px) {
+  .pd-hall {
+    padding: 28px 16px 16px;
+  }
+  .pd-hall-row {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .pf-round summary,
+  .pf-skip {
+    grid-template-columns: 36px minmax(0, 1fr) 16px;
+    padding: 12px;
+  }
+  .pf-round summary::after {
+    grid-column: 3;
+    grid-row: 1;
+  }
+  .pf-parts,
+  .pf-sum {
+    grid-column: 2 / 3;
+  }
+  .pf-miss {
+    grid-column: 2 / -1;
+  }
+  .pf-no {
+    width: 30px;
+    height: 30px;
+    font-size: 13px;
+  }
+  .pd-you-strip .btn {
+    margin-inline-start: 0;
+  }
+  .pf-detail {
+    padding: 4px 8px 14px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pf-round summary::after {
+    transition: none;
+  }
+}

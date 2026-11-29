@@ -1831,6 +1831,133 @@
         "captionR": "Race predictions",
         "unknown": "?"
       }
+    },
+    "points": {
+      "one": "{n} point",
+      "few": "{n} points",
+      "many": "{n} points",
+      "other": "{n} points"
+    },
+    "standings": {
+      "h": "Season {season} standings",
+      "counted": "Rounds scored: {n}",
+      "players": "players: {n}",
+      "minRounds": "players with {n}+ rounds compete for the title",
+      "ties": "equal points share a place",
+      "emptyBig": "The table appears after the first round with results.",
+      "emptyNext": "The next round that counts is the {gp}. Predictions close {deadline} (your time).",
+      "emptyScore": "Points are added a few hours after the race, once the data updates.",
+      "place": "Pos",
+      "player": "Player",
+      "pts": "Points",
+      "gap": "Gap",
+      "rounds": "Rounds",
+      "title": "Title race",
+      "inGame": "in",
+      "short": {
+        "one": "{n} to go",
+        "other": "{n} to go"
+      },
+      "shortHint": "Rounds still needed to qualify for the title: {n}",
+      "tie": "tied",
+      "champion": "Game champion {year}",
+      "showAll": {
+        "one": "Show all {n} player",
+        "few": "Show all {n} players",
+        "many": "Show all {n} players",
+        "other": "Show all {n} players"
+      },
+      "rest": "Rest of the table",
+      "loading": "Loading the table…",
+      "unavailable": "The table is temporarily unavailable. Try again in a few minutes.",
+      "retry": "Try again"
+    },
+    "hall": {
+      "h": "Hall of fame",
+      "season": "Season {season}",
+      "startK": "Season {season} · the game is starting",
+      "startV": "The champion is decided after the last round and a results check.",
+      "liveK": "Season {season} · in progress, round {done} of {total}",
+      "endK": "Season {season} · rounds finished, title not yet awarded",
+      "endV": "The season closes a few days after the finale, once late result changes (penalties, disqualifications) settle.",
+      "leader": "Leader: {names}, {points}.",
+      "leaders": "Tied leaders: {names}, {points} each.",
+      "champK": "{season} champion",
+      "champsK": "{season} champions · tied",
+      "champV": "{points} · {played} of {counted} rounds",
+      "champsV": "{points} each · {counted} rounds in the season",
+      "and": "and"
+    },
+    "summary": {
+      "h": "Round result",
+      "emptyBig": "The round result appears after the race.",
+      "emptyText": "Places and points appear once results reach the database — usually a few hours after the finish. Until then the tables below show provisional points.",
+      "yourK": "Your round",
+      "placeOf": "place of {n}",
+      "parts": "qualifying {q} + race {r}",
+      "pointsWord": {
+        "one": "point",
+        "few": "points",
+        "many": "points",
+        "other": "points"
+      },
+      "toProfile": "Breakdown in your profile",
+      "q": "Quali",
+      "r": "Race",
+      "total": "Total",
+      "caption": "Round result: players' places and points",
+      "note": "“—” means no prediction for that part. Equal points share a place."
+    },
+    "history": {
+      "h": "My season {season}",
+      "loading": "Loading your history…",
+      "unavailable": "History is temporarily unavailable. Try again in a few minutes.",
+      "emptyBig": "No scored predictions yet.",
+      "emptyNext": "Next round: the {gp}, predictions close {deadline}. After the race your place, points and a breakdown will appear here.",
+      "emptyNone": "After the first scored round your place, points and a breakdown will appear here.",
+      "make": "Make a prediction",
+      "tilePlace": "place of {n}",
+      "tileRounds": "rounds played of those scored",
+      "tileRoundsMin": "rounds played · {n} needed for the title",
+      "tilePoints": {
+        "one": "point",
+        "few": "points",
+        "many": "points",
+        "other": "points"
+      },
+      "tileTitles": {
+        "one": "title",
+        "few": "titles",
+        "many": "titles",
+        "other": "titles"
+      },
+      "tileNoTitles": "no titles yet",
+      "roundsH": "Rounds",
+      "roundGp": "Round {n}",
+      "q": "quali",
+      "r": "race",
+      "sum": "P{place} of {n}",
+      "sumNoCount": "P{place}",
+      "pending": "points after results",
+      "noPrediction": "no prediction",
+      "slotsCaption": "{kind} · {points}",
+      "notScored": "{kind}: saved, not scored yet",
+      "slot": "Slot",
+      "pick": "Your pick",
+      "actual": "Actual",
+      "how": "How",
+      "pts": "Points",
+      "exact": "exact",
+      "near": "in the top 10",
+      "out": "outside the top 10",
+      "empty": "not picked",
+      "podium": "Whole podium bonus (P1–P3 exact)",
+      "top10": "Whole top-10 bonus",
+      "dnf": "“Doesn’t finish”: {team}",
+      "allFinish": "“Everyone finishes”",
+      "rule": "Exact place: P1 10, P2 8, P3 6, P4–P10 3 each. A driver in the top 10 but not in your slot: +1.",
+      "titlesH": "Titles",
+      "titleRow": "{season} champion · {points}"
     }
   }
 }

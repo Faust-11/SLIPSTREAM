@@ -1,5 +1,6 @@
 import type { Dictionary } from "@/i18n/get-dictionary";
 import type { Picks } from "@/lib/play/predictions";
+import type { RoundRow } from "@/lib/play/standings";
 
 export type PredictionsText = Dictionary["predictions"];
 
@@ -20,5 +21,7 @@ export type RoundApi = {
   user: { nick: string | null; publicName: string | null } | null;
   mine: { Q: SavedPrediction | null; R: SavedPrediction | null } | null;
   revealed: RevealedRow[] | null;
+  /** Підсумок етапу (офіційні очки, фаза 9d); null — етап відкритий або підсумок не прочитано; [] — ще ніхто не оцінений. */
+  summary?: RoundRow[] | null;
   unavailable: boolean;
 };

@@ -15,6 +15,7 @@ import { scorePrediction, type Actual } from "@/lib/play/score";
 import type { WeekendResults } from "@/lib/weekend";
 import { KindForm } from "./kind-form";
 import { RevealedTable } from "./revealed-table";
+import { RoundSummary } from "./round-summary";
 import type { PredictionsText, RevealedRow, RoundApi, SavedPrediction } from "./types";
 
 type Fetched = { ok: true; body: RoundApi; offset: number } | { ok: false };
@@ -78,7 +79,7 @@ function usePrelimActual(on: boolean, locale: Locale, year: number, round: numbe
  *  - Дедлайн остаточно тримає база: коли відлік обнулився або збереження дало 409, сторінка перечитує стан і переходить у
  *    «лише перегляд» (там же з'являються чужі прогнози).
  */
-export function PredictionApp({ text, nickText, locale, year, round, deadlineAt, drivers, teams, loginHref, selfHref }: {
+export function PredictionApp({ text, nickText, locale, year, round, deadlineAt, drivers, teams, loginHref, selfHref, profileHref }: {
   text: PredictionsText;
   nickText: NickText;
   locale: Locale;
@@ -91,6 +92,8 @@ export function PredictionApp({ text, nickText, locale, year, round, deadlineAt,
   loginHref: string;
   /** Адреса цієї сторінки (для ?next= після входу). */
   selfHref: string;
+  /** Профіль з якорем цього етапу (розбір очок з підсумку етапу). */
+  profileHref: string;
 }) {
   const t = text.round;
   const [api, setApi] = useState<RoundApi | null>(null);
@@ -249,6 +252,7 @@ export function PredictionApp({ text, nickText, locale, year, round, deadlineAt,
 
           {closed ? (
             <>
+              {api.summary ? <RoundSummary rows={api.summary} me={player?.publicName ?? null} text={text} locale={locale} profileHref={profileHref} /> : null}
               <MineReadOnly mine={mine} drivers={drivers} teams={teams} text={text} signedIn={player !== null} />
               <section className="pd-reveal" aria-labelledby="pd-reveal-h">
                 <h2 className="au-h" id="pd-reveal-h">

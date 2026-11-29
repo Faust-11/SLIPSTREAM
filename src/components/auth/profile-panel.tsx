@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { setAnonymous, useAccount } from "./account-store";
 import { NickForm, type NickText } from "./nick-form";
 import { postJson } from "./post";
@@ -34,7 +34,14 @@ export type ProfileText = {
 // Сервер і перша гідратація — false, далі — true: до гідратації стан акаунта ще невідомий (серверний знімок завжди «аноним»).
 const subscribeNever = () => () => undefined;
 
-export function ProfilePanel({ text, nick, loginHref, homeHref }: { text: ProfileText; nick: NickText; loginHref: string; homeHref: string }) {
+export function ProfilePanel({ text, nick, loginHref, homeHref, history }: {
+  text: ProfileText;
+  nick: NickText;
+  loginHref: string;
+  homeHref: string;
+  /** «Мій сезон» гри (фаза 9d) — між ніком і видаленням акаунта; лише коли нік обрано. */
+  history?: ReactNode;
+}) {
   const account = useAccount();
   const hydrated = useSyncExternalStore(subscribeNever, () => true, () => false);
   const id = useId();
@@ -209,6 +216,8 @@ export function ProfilePanel({ text, nick, loginHref, homeHref }: { text: Profil
           {saved ? nick.saved : null}
         </p>
       </section>
+
+      {account.nick ? history : null}
 
       <section className="au-card au-danger" aria-labelledby={`${id}-del`}>
         <h2 className="au-h" id={`${id}-del`}>
