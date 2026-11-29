@@ -10,9 +10,12 @@ import type { Locale } from "@/i18n/config";
 import { fill } from "@/i18n/fill";
 import type { PickDriver, PickTeam } from "@/lib/data/predictions";
 import { countdown } from "@/lib/play/countdown";
+import { prelimActual } from "@/lib/play/prelim-actual";
+import { scorePrediction, type Actual } from "@/lib/play/score";
+import type { WeekendResults } from "@/lib/weekend";
 import { KindForm } from "./kind-form";
 import { RevealedTable } from "./revealed-table";
-import type { PredictionsText, RoundApi, SavedPrediction } from "./types";
+import type { PredictionsText, RevealedRow, RoundApi, SavedPrediction } from "./types";
 
 type Fetched = { ok: true; body: RoundApi; offset: number } | { ok: false };
 
@@ -26,6 +29,45 @@ async function fetchRound(year: number, round: number): Promise<Fetched> {
   } catch {
     return { ok: false };
   }
+}
+
+/** Поки чекаємо результатів, перепитуємо стільки ж, скільки живе кеш /api/weekend. */
+const PRELIM_POLL_MS = 120_000;
+
+/**
+ * Попередні очки (рішення користувача 29.11): коли прогнози закриті, а офіційних очок ще нема (база рахує їх після
+ * data-sync — Jolpica викладає результати через години), беремо результати сесій з /api/weekend (OpenF1, ISR 2 хв; ~30 хв
+ * після прапора) і рахуємо ту саму схему, що й база (src/lib/play/score.ts). У базу нічого не пишемо. Кваліфікація — сесія
+ * «Q», гонка — «R»; поки сесія не завершена — перепитуємо кожні 2 хв, поки сторінка відкрита.
+ */
+function usePrelimActual(on: boolean, locale: Locale, year: number, round: number, drivers: PickDriver[], teams: PickTeam[]): { Q: Actual | null; R: Actual | null } {
+  const [data, setData] = useState<WeekendResults | null>(null);
+  useEffect(() => {
+    if (!on) return;
+    const ctl = new AbortController();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const load = () => {
+      fetch(`/api/weekend/${locale}/${year}/${round}`, { signal: ctl.signal })
+        .then((r) => (r.ok ? (r.json() as Promise<WeekendResults>) : null))
+        .catch(() => null)
+        .then((d) => {
+          if (ctl.signal.aborted) return;
+          if (d) setData(d);
+          const done = (k: string) => d?.sessions.some((s) => s.kind === k && s.state === "done") ?? false;
+          if (!done("Q") || !done("R")) timer = setTimeout(load, PRELIM_POLL_MS);
+        });
+    };
+    load();
+    return () => {
+      ctl.abort();
+      clearTimeout(timer);
+    };
+  }, [on, locale, year, round]);
+  const of = (kind: "Q" | "R") => {
+    const s = data?.sessions.find((x) => x.kind === kind && x.state === "done");
+    return s ? prelimActual(s.rows, drivers, teams, kind === "R") : null;
+  };
+  return { Q: of("Q"), R: of("R") };
 }
 
 /**
@@ -118,6 +160,12 @@ export function PredictionApp({ text, nickText, locale, year, round, deadlineAt,
   const player = api?.user ?? null;
   const mine = api?.mine ?? null;
   const reveal = api?.revealed ?? null;
+  const needPrelim = closed && (reveal?.some((r) => r.points === null) ?? false);
+  const prelim = usePrelimActual(needPrelim, locale, year, round, drivers, teams);
+  const provisional = (row: RevealedRow) => {
+    const a = prelim[row.kind];
+    return a && a.position.size > 0 ? scorePrediction(row.kind, row.picks, row.dnfTeam, row.allFinish, a) : null;
+  };
 
   return (
     <div className="pd-app">
@@ -208,8 +256,8 @@ export function PredictionApp({ text, nickText, locale, year, round, deadlineAt,
                 <p className="au-note">{t.revealed.lead}</p>
                 {reveal && reveal.length > 0 ? (
                   <>
-                    <RevealedTable kind="Q" rows={reveal} drivers={drivers} teams={teams} me={player?.publicName ?? null} text={text} />
-                    <RevealedTable kind="R" rows={reveal} drivers={drivers} teams={teams} me={player?.publicName ?? null} text={text} />
+                    <RevealedTable kind="Q" rows={reveal} drivers={drivers} teams={teams} me={player?.publicName ?? null} text={text} provisional={provisional} />
+                    <RevealedTable kind="R" rows={reveal} drivers={drivers} teams={teams} me={player?.publicName ?? null} text={text} provisional={provisional} />
                   </>
                 ) : (
                   <p className="au-note">{reveal ? t.revealed.none : ""}</p>
