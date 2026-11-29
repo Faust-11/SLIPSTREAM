@@ -139,7 +139,7 @@ for (const [w, h] of [
       await page.goto("/uk/game");
       const stage = (await page.locator(".gm-game").boundingBox())!;
       expect(stage.height).toBeGreaterThanOrEqual(h * 0.8);
-      expect(Math.abs(stage.height - Math.max(460, h - 88))).toBeLessThanOrEqual(2);
+      expect(Math.abs(stage.height - Math.max(460, h - 80))).toBeLessThanOrEqual(2);
       // Відступ між вікном і наступним вмістом (панель «Твої кола»): ≥ 56 px = 40 px буфер + проміжок сітки.
       const below = (await page.locator(".gm-aside").boundingBox())!;
       expect(below.y - (stage.y + stage.height)).toBeGreaterThanOrEqual(56);

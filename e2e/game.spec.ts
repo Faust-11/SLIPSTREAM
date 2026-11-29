@@ -116,10 +116,12 @@ test.describe("телефон", () => {
     // 21.11: вікно на телефоні майже на весь екран (було 4:5 ≈ 490 px — палець зісковзував на текст під вікном): висота ≈ екран − шапка.
     const box = (await page.locator(".gm-game").boundingBox())!;
     expect(box.height).toBeGreaterThanOrEqual(844 * 0.85);
-    expect(Math.abs(box.height - (844 - 88))).toBeLessThanOrEqual(2);
+    expect(Math.abs(box.height - (844 - 80))).toBeLessThanOrEqual(2);
     // На сенсорі без підказки клавіші («Старт», а не «Старт · Пробіл»).
     await expect(page.locator(".gm-btn.is-go")).toHaveText("Старт", { useInnerText: true });
     await expectTouchLayout(page);
+    // 29.11: блок «Керування» (клавіші клавіатури) на сенсорному екрані не показуємо.
+    await expect(page.locator(".gm-sheet-keys")).toBeHidden();
   });
 });
 

@@ -630,3 +630,32 @@ test("29.11: минула гонка — без сірої плашки «Фін
   await expect(banner.locator(".hm-chip")).toHaveText(/^\d{1,2} [а-яії]+$/);
   await expect(banner.locator(".hm-chip")).not.toContainText("кол");
 });
+
+test("29.11: історії — стрічка з 10 карток зі стрілками й крапками; на ПК видно три, на телефоні — одну й край наступної", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/uk");
+  const car = page.locator(".hm-stories .hm-car");
+  const items = car.locator(".hm-car-list > li");
+  await expect(items).toHaveCount(10);
+  await expect(car.locator(".hm-car-dots button")).toHaveCount(10);
+  const visible = await car.locator(".hm-car-list").evaluate((ul) => {
+    const box = ul.getBoundingClientRect();
+    return [...ul.children].filter((li) => { const r = li.getBoundingClientRect(); return r.left >= box.left - 1 && r.right <= box.right + 1; }).length;
+  });
+  expect(visible).toBe(3);
+  await expect(car.getByRole("button", { name: "Попередні історії" })).toBeDisabled();
+  await car.getByRole("button", { name: "Наступні історії" }).click();
+  await expect.poll(() => car.locator(".hm-car-list").evaluate((e) => e.scrollLeft)).toBeGreaterThan(100);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/uk");
+  const w = await items.first().evaluate((li) => li.getBoundingClientRect().width / li.parentElement!.getBoundingClientRect().width);
+  expect(w).toBeGreaterThan(0.8);
+  expect(w).toBeLessThan(0.95);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  await expectNoA11yViolations(page);
+});
+
+test("29.11: під шапкою нема кольорової смуги", async ({ page }) => {
+  await page.goto("/uk");
+  await expect(page.locator(".livery")).toHaveCount(0);
+});

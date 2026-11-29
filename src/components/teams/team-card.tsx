@@ -4,6 +4,7 @@ import type { Locale } from "@/i18n/config";
 import { fill } from "@/i18n/fill";
 import { localizedPath } from "@/i18n/paths";
 import type { TeamCard as TeamCardData } from "@/lib/data/teams";
+import { driverPath } from "@/lib/driver-slug";
 import { seasonStripGradient, seasonsText } from "@/lib/season-strip";
 
 /** Підписи картки — уже мовою сторінки (шаблони з `{year}`, `{pos}`). */
@@ -103,15 +104,18 @@ export function TeamCard({ card, labels, locale, season, index }: Props) {
           <ul>
             {card.current.drivers.map((d) => (
               <li key={d.id}>
-                {d.avatar ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img className="av" src={d.avatar} width={28} height={28} alt="" loading="lazy" decoding="async" />
-                ) : (
-                  <span className="av av-ini" aria-hidden="true">
-                    {d.initials}
-                  </span>
-                )}
-                <span>{d.name}</span>
+                {/* 29.11: пілот — посилання на свою сторінку (над ::after назви команди, що робить клікабельною всю картку). */}
+                <a className="tc-dr" href={localizedPath(driverPath(d.id), locale)}>
+                  {d.avatar ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img className="av" src={d.avatar} width={28} height={28} alt="" loading="lazy" decoding="async" />
+                  ) : (
+                    <span className="av av-ini" aria-hidden="true">
+                      {d.initials}
+                    </span>
+                  )}
+                  <span>{d.name}</span>
+                </a>
               </li>
             ))}
           </ul>

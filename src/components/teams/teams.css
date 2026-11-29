@@ -315,6 +315,25 @@ html:has(.teams-tools) {
   font-size: 13.5px;
   font-weight: 600;
 }
+/* Пілот — окреме посилання поверх посилання-картки (z-index над ::after назви команди). */
+.tc-dr {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+}
+.tc-dr:hover span:last-child {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.tc-dr:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
 .av {
   flex-shrink: 0;
   width: 28px;

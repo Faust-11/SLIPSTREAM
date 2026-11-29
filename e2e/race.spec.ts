@@ -28,6 +28,8 @@ test("протокол і кваліфікація Абу-Дабі 2025: 1:26:07
   await expect(race.locator("tbody tr")).toHaveCount(20);
   await expect(race.locator("tbody tr").first()).toContainText("1:26:07.469");
   await expect(race.locator("tbody tr").nth(1)).toContainText("+12.594");
+  // 29.11: результати — вкладками; кваліфікація — за кнопкою.
+  await page.getByRole("tab", { name: "Кваліфікація" }).click();
   const quali = page.getByRole("table", { name: "Кваліфікація" });
   await expect(quali.locator("tbody tr").first()).toContainText("1:22.207");
   await expect(page.locator(".rc-tl li").first()).toContainText("Норріс");
@@ -249,3 +251,31 @@ for (const width of [390, 1280])
     await expect(page.locator(".rc-tl li .wk-wx").first()).toHaveText("24 °C · сухо");
     expect(await page.evaluate(() => (window as unknown as { __cls: number }).__cls)).toBeLessThan(0.1);
   });
+
+test("29.11: під банером — вікенд, хайлайт, коло за колом, результати; результати — вкладки, відкрита гонка", async ({ page }) => {
+  await page.goto("/uk/seasons/2025/24");
+  const tops = await page.evaluate(() => ["#w-h", "#v-h", "#l-h", "#r-h"].map((s) => document.querySelector(s)?.getBoundingClientRect().top ?? null));
+  const present = tops.filter((t): t is number => t !== null);
+  expect(present).toEqual([...present].sort((a, b) => a - b));
+  expect(tops[0]).not.toBeNull();
+  const tabs = page.getByRole("tablist", { name: "Результати" }).getByRole("tab");
+  await expect(tabs).toHaveText(["Кваліфікація", "Гонка"]);
+  await expect(tabs.nth(1)).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("table", { name: /Гонка · 58 кіл/ })).toBeVisible();
+  await expect(page.getByRole("table", { name: "Кваліфікація" })).toBeHidden();
+  await tabs.nth(0).click();
+  await expect(page.getByRole("table", { name: "Кваліфікація" })).toBeVisible();
+  await expect(page.getByRole("table", { name: /Гонка · 58 кіл/ })).toBeHidden();
+  // Клавіатура (шаблон ARIA Tabs): стрілка вправо — наступна вкладка, фокус на ній.
+  await page.keyboard.press("ArrowRight");
+  await expect(tabs.nth(1)).toBeFocused();
+  await expect(tabs.nth(1)).toHaveAttribute("aria-selected", "true");
+  await expectNoA11yViolations(page);
+});
+
+test("29.11: спринт-вікенд — чотири вкладки в порядку вікенду", async ({ page }) => {
+  await page.goto("/uk/seasons/2023/4");
+  const tabs = page.getByRole("tablist").getByRole("tab");
+  await expect(tabs).toHaveText(["Спринт-кваліфікація", "Спринт", "Кваліфікація", "Гонка"]);
+  await expect(tabs.last()).toHaveAttribute("aria-selected", "true");
+});

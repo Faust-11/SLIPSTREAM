@@ -13,6 +13,7 @@ import { HmOnThisDay } from "@/components/home/on-this-day";
 import { HmNews } from "@/components/home/news";
 import { HmNextSwitch } from "@/components/home/next-switch";
 import { HmPending } from "@/components/home/pending";
+import { HmCarousel } from "@/components/home/carousel";
 import { HmSlider } from "@/components/home/slider";
 import { SeasonPhoto } from "@/components/seasons/season-photo";
 import { StoryCard } from "@/components/stories/story-card";
@@ -39,8 +40,22 @@ import { HmLatestSession } from "@/components/home/latest-session";
 import { siteIdentity } from "@/lib/jsonld";
 import { getStoryList } from "@/lib/stories/content";
 
-/** Історії на головній — три з макета (вибір користувача: «найцікавіші»), у порядку макета. */
-const HOME_STORIES = ["suzuka-1989", "jerez-1997", "singapore-2008"];
+/**
+ * Історії на головній — стрічка, що гортається (рішення користувача 29.11: «10, наприклад»). Перші три — з макета
+ * (вибір користувача: «найцікавіші»), далі — гучні гонки й рішення каталогу. Чернетки й відсутні slug мовчки пропускаються.
+ */
+const HOME_STORIES = [
+  "suzuka-1989",
+  "jerez-1997",
+  "singapore-2008",
+  "hunt-lauda-1976",
+  "senna-donington-1993",
+  "abu-dhabi-2021",
+  "brawn-gp-2009",
+  "hamilton-brazil-2008",
+  "button-canada-2011",
+  "spygate-2007",
+];
 
 // Головна статична: збирається з кожним деплоєм після data-sync і бази під час ISR не читає (рішення користувача 14.11 —
 // інакше посилання на щойно опубліковану гонку давали б 404, поки йде деплой). Новини — клієнтом з /api/news (ISR 30 хв).
@@ -749,13 +764,11 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
                 {sp.allLink}
               </a>
             </div>
-            <ul className="st-grid hm-st-grid" role="list">
+            <HmCarousel className="hm-st-car" labels={t.storiesCarousel}>
               {homeStories.map((c) => (
-                <li key={c.slug}>
-                  <StoryCard c={c} locale={lang} t={storyLabels} meter={false} />
-                </li>
+                <StoryCard key={c.slug} c={c} locale={lang} t={storyLabels} meter={false} />
               ))}
-            </ul>
+            </HmCarousel>
           </div>
         </section>
       )}

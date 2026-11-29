@@ -412,18 +412,40 @@
 }
 
 /* ---------- результати ---------- */
-.rc-tables {
-  display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
-  align-items: start;
-  gap: 40px;
+/* Вкладки результатів (29.11): один набір кнопок на телефоні й ПК замість колонок різної висоти. */
+.rc-results {
   padding-bottom: 40px;
 }
-.rc-side {
+.rc-tablist {
   display: flex;
-  flex-direction: column;
-  gap: 32px;
-  min-width: 0;
+  flex-wrap: wrap;
+  gap: 0 4px;
+  margin-bottom: 16px;
+  border-bottom: 2px solid var(--rule);
+}
+.rc-tablist button {
+  min-block-size: 44px;
+  margin-bottom: -2px;
+  padding: 12px 14px 10px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: transparent;
+  font: 600 12.5px/1 var(--f-mono);
+  word-spacing: normal;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+.rc-tablist button:first-child {
+  padding-inline-start: 0;
+}
+.rc-tablist button[aria-selected="true"] {
+  color: var(--ink);
+  border-bottom-color: var(--red);
+}
+.rc-tablist button:hover {
+  color: var(--ink);
 }
 .rc-tbl {
   overflow-x: auto;
@@ -580,9 +602,6 @@
   }
 }
 @media (width <= 860px) {
-  .rc-tables {
-    grid-template-columns: minmax(0, 1fr);
-  }
   .rc-strip dl > div,
   .rc-strip dl > div + div {
     padding: 12px 10px 12px 0;

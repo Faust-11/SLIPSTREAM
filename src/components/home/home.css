@@ -1744,30 +1744,105 @@
   padding-bottom: 36px;
   border-bottom: var(--b) solid var(--rule);
 }
-.hm-st-grid {
+/* Стрічка історій (29.11): гортається вбік і на телефоні, і на ПК; під нею стрілки й крапки (як у «Цей день»). */
+.hm-st-car {
   padding-top: 20px;
   border-top: var(--b) solid var(--rule);
 }
-/* На головній — лише «N тверджень перевірено»; смуга з розбивкою за джерелами — на сторінці історій (у трьох вузьких
-   колонках підписи розбивки ламались на два рядки). */
-.hm-st-grid :is(.st-mbar, .st-mkeys) {
+.hm-st-car :is(.st-mbar, .st-mkeys) {
   display: none;
 }
-@media (min-width: 861px) {
-  .st-grid.hm-st-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+.hm-car {
+  display: grid;
+  gap: 16px;
+}
+.hm-car-list {
+  --per: 3;
+  display: flex;
+  gap: 24px;
+  margin: 0;
+  padding: 0 0 4px;
+  list-style: none;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.hm-car-list::-webkit-scrollbar {
+  display: none;
+}
+.hm-car-list > li {
+  flex: 0 0 calc((100% - (var(--per) - 1) * 24px) / var(--per));
+  min-width: 0;
+  scroll-snap-align: start;
+}
+@media (max-width: 1100px) {
+  .hm-car-list {
+    --per: 2;
   }
 }
-/* 641–860 px: дві колонки, третя картка — на всю ширину (фото й текст поруч), без порожньої клітинки. */
-@media (min-width: 641px) and (max-width: 860px) {
-  .hm-st-grid > li:nth-child(3) {
-    grid-column: 1 / -1;
+/* Телефон: одна картка й край наступної — видно, що стрічку можна гортати. */
+@media (max-width: 640px) {
+  .hm-car-list {
+    gap: 14px;
   }
-  .hm-st-grid > li:nth-child(3) .st-card {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 0 28px;
-    align-items: center;
+  .hm-car-list > li {
+    flex-basis: 86%;
   }
+}
+.hm-car-ctl {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.hm-car-arrow {
+  display: grid;
+  place-items: center;
+  inline-size: 44px;
+  block-size: 44px;
+  padding: 0;
+  border: var(--b2) solid currentColor;
+  background: transparent;
+  color: var(--ink);
+  font: 700 18px/1 var(--f-mono);
+  cursor: pointer;
+}
+.hm-car-arrow:hover:not(:disabled) {
+  background: var(--ink);
+  color: var(--paper);
+}
+.hm-car-arrow:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+.hm-car-dots {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px;
+}
+/* Ціль дотику 24×24 (WCAG 2.5.8), сама крапка — 10 px. */
+.hm-car-dots button {
+  display: grid;
+  place-items: center;
+  inline-size: 24px;
+  block-size: 24px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.hm-car-dots button::before {
+  content: "";
+  inline-size: 10px;
+  block-size: 10px;
+  border: 2px solid var(--ink);
+}
+.hm-car-dots button[aria-current="true"]::before {
+  background: var(--red);
+  border-color: var(--red);
 }
 @media (max-width: 1100px) {
   .hm-game .wrap {

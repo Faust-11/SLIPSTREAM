@@ -406,20 +406,6 @@ html:not([data-hydrated]) .mnav-btn {
   }
 }
 
-/* ---------- livery ---------- */
-.livery {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  height: 8px;
-}
-.livery i:nth-child(1) { background: var(--t-ferrari); }
-.livery i:nth-child(2) { background: var(--t-mclaren); }
-.livery i:nth-child(3) { background: var(--t-mercedes); }
-.livery i:nth-child(4) { background: var(--t-redbull); }
-.livery i:nth-child(5) { background: var(--t-aston); }
-.livery i:nth-child(6) { background: var(--t-williams); }
-.livery i:nth-child(7) { background: var(--yellow); }
-
 /* ---------- footer ---------- */
 .site-foot {
   background: var(--head-bg);
