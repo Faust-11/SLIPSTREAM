@@ -249,7 +249,7 @@ async function handlePredictionsFake(req, res, url, origin) {
 
   // Таблиці гри (фаза 9d): подання season_standings / round_standings / champions. Очок фейк не рахує — подання порожні; заповнені
   // таблиці e2e підставляє на рівні браузера (page.route), щоб паралельні тести не ділили спільний стан фейку.
-  const view = /^\/rest\/v1\/(season_standings|round_standings|champions)$/.exec(p)?.[1];
+  const view = /^\/rest\/v1\/(season_standings|round_standings|champions|closed_seasons)$/.exec(p)?.[1];
   if (view && req.method === "GET") {
     if (!req.headers.apikey) return json(res, 401, { message: "No API key found in request" }), true;
     if (req.headers["accept-profile"] !== "play") return pgError(res, 406, "PGRST106", "The schema must be one of the following: f1"), true;

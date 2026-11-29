@@ -60,6 +60,24 @@ describe("getStandings", () => {
     expect(d).toMatchObject({ season: 2027, rows: [], roundsCounted: 0, closed: false });
     expect(d!.champions).toEqual([{ season: 2026, player: "apex", points: 81, roundsPlayed: 1, roundsCounted: 1 }]);
   });
+  it("0018: сезон закрито без видимого чемпіона (0 чемпіонів / профіль видалено) — показуємо сезон календаря; без подання (ще не застосовано) — за champions", async () => {
+    const spy = serve([
+      { match: /champions\?/, body: [] },
+      { match: /closed_seasons\?/, body: [{ season_year: 2026 }] },
+      { match: /season_standings\?select=season_year&/, body: [{ season_year: 2026 }] },
+      { match: /season_standings\?select=player/, body: [], total: 0 },
+    ]);
+    expect((await getStandings(cfg, 2027))!.season).toBe(2027);
+    expect((init(spy, /closed_seasons/).headers as Record<string, string>).authorization).toBeUndefined();
+    vi.restoreAllMocks();
+    serve([
+      { match: /champions\?/, body: [] },
+      { match: /closed_seasons\?/, body: { code: "42P01" }, status: 404 },
+      { match: /season_standings\?select=season_year&/, body: [{ season_year: 2026 }] },
+      { match: /season_standings\?select=player/, body: [row("a", 1, 30)], total: 1 },
+    ]);
+    expect(await getStandings(cfg, 2027)).toMatchObject({ season: 2026, closed: false });
+  });
   it("збій бази — null", async () => {
     serve([{ match: /champions/, body: { message: "x" }, status: 503 }]);
     expect(await getStandings(cfg, 2026)).toBeNull();
