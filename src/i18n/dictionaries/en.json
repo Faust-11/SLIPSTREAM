@@ -1869,7 +1869,8 @@
       "rest": "Rest of the table",
       "loading": "Loading the table…",
       "unavailable": "The table is temporarily unavailable. Try again in a few minutes.",
-      "retry": "Try again"
+      "retry": "Try again",
+      "cta": "Predict round {n}"
     },
     "hall": {
       "h": "Hall of fame",

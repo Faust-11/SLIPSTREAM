@@ -98,7 +98,7 @@ export function SeasonBoard({ text, locale, year, done, total, upcoming }: {
             </p>
             {next ? (
               <Link className="btn au-btn" href={next.href}>
-                {text.make}
+                {fill(s.cta, { n: next.round })}
               </Link>
             ) : null}
           </div>
@@ -157,12 +157,13 @@ function Tower({ data, me, text, locale }: { data: StandingsApi; me: string | nu
       ) : null}
     </tr>
   );
-  const tr = (r: SeasonRow) => {
+  // Ключ — позиція в таблиці, не нік: приховані модератором ніки («Гравець XXXX», 4 hex) теоретично можуть збігтися.
+  const tr = (r: SeasonRow, key: string) => {
     const isMe = r.player === me;
     const out = wide && r.rounds < minRounds;
     const cls = [isMe ? "pd-me" : "", r.place === 1 ? "pd-p1" : "", out ? "pd-out" : ""].filter(Boolean).join(" ") || undefined;
     return (
-      <tr key={r.player} className={cls}>
+      <tr key={key} className={cls}>
         <td className="pd-num pd-pos">
           <span>{r.place}</span>
           {(ties.get(r.place) ?? 0) > 1 ? (
@@ -213,13 +214,13 @@ function Tower({ data, me, text, locale }: { data: StandingsApi; me: string | nu
           </caption>
           <thead>{head}</thead>
           <tbody>
-            {visible.map(tr)}
+            {visible.map((r, i) => tr(r, `v${i}`))}
             {mineHidden && mine ? (
               <>
                 <tr className="pd-skip" aria-hidden="true">
                   <td colSpan={wide ? 6 : 4}>· · ·</td>
                 </tr>
-                {tr(mine)}
+                {tr(mine, "me")}
               </>
             ) : null}
           </tbody>
@@ -231,7 +232,7 @@ function Tower({ data, me, text, locale }: { data: StandingsApi; me: string | nu
           <div role="region" tabIndex={0} aria-label={s.rest} className="pd-scroll">
             <table className="pd-table pd-tower">
               <thead>{head}</thead>
-              <tbody>{rest.map(tr)}</tbody>
+              <tbody>{rest.map((r, i) => tr(r, `r${i}`))}</tbody>
             </table>
           </div>
         </details>

@@ -838,6 +838,7 @@
  * ========================================================================== */
 .pd-standings {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 14px;
   min-width: 0;
 }
@@ -972,9 +973,17 @@
   height: 13px;
   fill: currentColor;
 }
+/* Колонка minmax(0, 1fr) і min-width: 0 — інакше широка таблиця в розгорнутому списку розтягує сторінку вбік (e2e 320 px, 29.11). */
 .pd-more {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
+  min-width: 0;
+}
+.pd-more > .pd-scroll,
+.pd-more::details-content {
+  min-width: 0;
+  max-width: 100%;
 }
 .pd-more summary {
   justify-self: start;

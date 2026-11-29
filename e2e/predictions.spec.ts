@@ -614,7 +614,9 @@ test.describe("таблиці гри (фаза 9d)", () => {
     for (const scheme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme: scheme });
       await page.setViewportSize({ width: 320, height: 800 });
+      // Перехід лише зміною якоря — без перезавантаження (дані з першого входу лишились би): перезавантажуємо явно.
       await page.goto("/profile#r-24");
+      await page.reload();
       const r24 = page.locator("#r-24");
       await expect(r24.locator("details")).toHaveAttribute("open", "");
       await expect(r24.getByRole("table", { name: /^Race · 21 points/ })).toBeVisible();

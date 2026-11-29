@@ -82,11 +82,11 @@ export function RoundSummary({ rows, me, text, locale, profileHref }: {
                 </tr>
               </thead>
               <tbody>
-                {rows.map((r) => {
+                {rows.map((r, i) => {
                   const isMe = r === mine;
                   const cls = [isMe ? "pd-me" : "", r.place === 1 ? "pd-p1" : ""].filter(Boolean).join(" ") || undefined;
                   return (
-                    <tr key={r.player} className={cls}>
+                    <tr key={i} className={cls}>
                       <td className="pd-num pd-pos">
                         <span>{r.place}</span>
                         {(ties.get(r.place) ?? 0) > 1 ? (
