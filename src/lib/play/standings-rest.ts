@@ -7,9 +7,11 @@ import {
   parseBreakdown,
   parseChampion,
   parseSeasonRow,
+  rankRound,
   type Champion,
   type HistoryApi,
   type HistoryPrediction,
+  type RoundRow,
   type SeasonRow,
   type StandingsApi,
 } from "./standings";
@@ -21,7 +23,7 @@ import {
  *
  * `isr: true` — запит для маршруту з ISR (кеш відповіді на CDN): тоді fetch без no-store, інакше Next рахує маршрут динамічним.
  */
-type Opts = { token?: string | null; isr?: boolean; count?: boolean };
+type Opts = { token?: string | null; isr?: boolean; count?: boolean; schema?: "play" | "f1" };
 type Page = { rows: Record<string, unknown>[]; total: number | null };
 
 const ISR_S = 60;
@@ -33,7 +35,7 @@ async function get(cfg: PlayConfig, path: string, o: Opts = {}): Promise<Page | 
       headers: {
         apikey: cfg.key,
         accept: "application/json",
-        "accept-profile": "play",
+        "accept-profile": o.schema ?? "play",
         ...(o.token ? { authorization: `Bearer ${o.token}` } : {}),
         ...(o.count ? { prefer: "count=exact" } : {}),
       },
@@ -51,17 +53,18 @@ async function get(cfg: PlayConfig, path: string, o: Opts = {}): Promise<Page | 
 }
 
 /**
- * Усі рядки сторінками: PostgREST Supabase мовчки обрізає відповідь на max-rows (1000). Запит мусить мати order=.
- * Більше `maxPages` сторінок — null (захист від безкінечного читання; гравців гри стільки поки немає).
+ * Усі рядки сторінками: PostgREST мовчки обрізає відповідь на max-rows (у Supabase типово 1000, але може бути й менше), тому
+ * кінець — за загальною кількістю з Content-Range (Prefer: count=exact), а не за «коротка сторінка». Запит мусить мати order=.
+ * Більше `maxPages` сторінок або немає загальної кількості — null (не мовчки неповна таблиця).
  */
 async function getAll(cfg: PlayConfig, path: string, o: Opts = {}, pageSize = 1000, maxPages = 5): Promise<Record<string, unknown>[] | null> {
   if (!/(^|&|\?)order=/.test(path)) throw new Error(`getAll(${path}): потрібен order=`);
   const all: Record<string, unknown>[] = [];
   for (let i = 0; i < maxPages; i++) {
     const page = await get(cfg, `${path}&limit=${pageSize}&offset=${all.length}`, { ...o, count: true });
-    if (!page) return null;
+    if (!page || page.total === null) return null;
     all.push(...page.rows);
-    if (page.rows.length < pageSize || (page.total !== null && all.length >= page.total)) return all;
+    if (all.length >= page.total || page.rows.length === 0) return all;
   }
   return null;
 }
@@ -101,6 +104,22 @@ export async function getStandings(cfg: PlayConfig, year: number): Promise<Stand
   };
 }
 
+/**
+ * Підсумок етапу (фаза 9d) з публічного подання revealed_predictions (лише після дедлайну): очки кожного гравця за кваліфікацію
+ * й гонку, місце за сумою оцінених частин — як play.round_standings (rank(), заблоковані відфільтровані поданням). Неоцінений
+ * прогноз (points null) — «ще не оцінено», а не «прогнозу не було». Порядок за id — унікальний, сторінки стабільні.
+ */
+export async function getRoundSummary(cfg: PlayConfig, year: number, round: number): Promise<{ ok: true; rows: RoundRow[] } | { ok: false }> {
+  const raw = await getAll(cfg, `revealed_predictions?select=player,kind,points&season_year=eq.${year}&round=eq.${round}&order=id.asc`);
+  if (!raw) return { ok: false };
+  const rows = raw.flatMap((r) =>
+    typeof r.player === "string" && (r.kind === "Q" || r.kind === "R")
+      ? [{ player: r.player, kind: r.kind as "Q" | "R", points: typeof r.points === "number" && Number.isFinite(r.points) ? r.points : null }]
+      : [],
+  );
+  return { ok: true, rows: rankRound(rows) };
+}
+
 function parseMine(r: Record<string, unknown>): HistoryPrediction | null {
   const round = r.round;
   const kind = r.kind;
@@ -137,6 +156,8 @@ export async function getHistory(cfg: PlayConfig, token: string, year: number, p
     getAll(cfg, `round_standings?select=round&season_year=eq.${s}&order=round.asc,player.asc`, {}, 1000, 10),
   ]);
   if (!mine || !standing || !players || !places) return null;
+  const predictions = mine.rows.map(parseMine).filter((p): p is HistoryPrediction => p !== null);
+  const names = await pickNames(cfg, predictions);
 
   const st = standing.rows[0];
   const counted = typeof st?.rounds_counted === "number" ? st.rounds_counted : 0;
@@ -150,7 +171,7 @@ export async function getHistory(cfg: PlayConfig, token: string, year: number, p
     standing: row
       ? { place: row.place, players: players.total ?? row.place, points: row.points, rounds: row.rounds, roundsCounted: counted, minRounds: minRoundsFor(counted), eligible: row.eligible }
       : null,
-    predictions: mine.rows.map(parseMine).filter((p): p is HistoryPrediction => p !== null),
+    predictions,
     roundPlaces: places.rows.flatMap((r) =>
       typeof r.round === "number" && typeof r.place === "number" ? [{ round: r.round, place: r.place, players: perRound ? (sizes.get(r.round) ?? null) : null }] : [],
     ),
@@ -158,5 +179,27 @@ export async function getHistory(cfg: PlayConfig, token: string, year: number, p
     titles: base.champions
       .filter((c) => c.player === publicName)
       .map((c) => ({ season: c.season, points: c.points, roundsPlayed: c.roundsPlayed, roundsCounted: c.roundsCounted })),
+    names,
+  };
+}
+
+/**
+ * Код і прізвище пілотів та назви команд з моїх прогнозів (схема f1, публічна) — для розбору в профілі, коли пілота чи команди вже
+ * немає на поточній сітці. Збій — порожні списки: розбір лишається, лише з позначкою «невідомо».
+ */
+async function pickNames(cfg: PlayConfig, list: HistoryPrediction[]): Promise<HistoryApi["names"]> {
+  const ids = [...new Set(list.flatMap((p) => [...p.picks, ...(p.breakdown?.slots.map((x) => x.driver) ?? [])]).filter((x): x is number => x !== null))];
+  const teamIds = [...new Set(list.flatMap((p) => (p.dnfTeam === null ? [] : [p.dnfTeam])))];
+  const [d, t] = await Promise.all([
+    ids.length ? get(cfg, `drivers?select=id,code,surname&id=in.(${ids.join(",")})`, { schema: "f1" }) : null,
+    teamIds.length ? get(cfg, `teams?select=id,name&id=in.(${teamIds.join(",")})`, { schema: "f1" }) : null,
+  ]);
+  return {
+    drivers: (d?.rows ?? []).flatMap((r) =>
+      typeof r.id === "number" && typeof r.surname === "string"
+        ? [{ id: r.id, code: (typeof r.code === "string" && r.code ? r.code : r.surname.slice(0, 3)).toUpperCase(), name: r.surname }]
+        : [],
+    ),
+    teams: (t?.rows ?? []).flatMap((r) => (typeof r.id === "number" && typeof r.name === "string" ? [{ id: r.id, name: r.name }] : [])),
   };
 }

@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { playConfig } from "../config";
-import { getRoundSummary } from "../predictions-rest";
-import { getHistory, getStandings } from "../standings-rest";
+import { getHistory, getRoundSummary, getStandings } from "../standings-rest";
 
 vi.mock("server-only", () => ({}));
 
@@ -67,8 +66,8 @@ describe("getStandings", () => {
   });
 });
 
-describe("getRoundSummary (публічне revealed_predictions, лише оцінені)", () => {
-  it("сума й місце за сумою; запит без прогнозів (лише player, kind, points)", async () => {
+describe("getRoundSummary (публічне revealed_predictions)", () => {
+  it("сума й місце за сумою; запит без прогнозів (лише player, kind, points); сторінки за Content-Range", async () => {
     const spy = serve([
       {
         match: /revealed_predictions/,
@@ -77,21 +76,35 @@ describe("getRoundSummary (публічне revealed_predictions, лише оц�
           { player: "a", kind: "R", points: 53 },
           { player: "b", kind: "R", points: 75 },
         ],
+        total: 3,
       },
     ]);
     const res = await getRoundSummary(cfg, 2026, 24);
     expect(res).toEqual({
       ok: true,
       rows: [
-        { player: "a", q: 22, r: 53, total: 75, place: 1 },
-        { player: "b", q: null, r: 75, total: 75, place: 1 },
+        { player: "a", q: 22, r: 53, qPending: false, rPending: false, total: 75, place: 1 },
+        { player: "b", q: null, r: 75, qPending: false, rPending: false, total: 75, place: 1 },
       ],
     });
-    expect(urls(spy)[0]).toMatch(/select=player,kind,points&season_year=eq\.2026&round=eq\.24&points=not\.is\.null&order=id\.asc&limit=1000&offset=0/);
+    expect(urls(spy)[0]).toMatch(/select=player,kind,points&season_year=eq\.2026&round=eq\.24&order=id\.asc&limit=1000&offset=0/);
   });
-  it("збій — ok: false", async () => {
+  it("збій — ok: false; без загальної кількості (Content-Range) — теж (не мовчки неповна таблиця)", async () => {
     serve([{ match: /revealed/, body: {}, status: 500 }]);
     expect(await getRoundSummary(cfg, 2026, 24)).toEqual({ ok: false });
+    vi.restoreAllMocks();
+    serve([{ match: /revealed/, body: [{ player: "a", kind: "Q", points: 1 }] }]);
+    expect(await getRoundSummary(cfg, 2026, 24)).toEqual({ ok: false });
+  });
+  it("max-rows менший за сторінку: дочитує, доки не набере загальну кількість", async () => {
+    const spy = vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const offset = Number(new URL(String(input)).searchParams.get("offset"));
+      const body = offset === 0 ? [{ player: "a", kind: "Q", points: 5 }] : offset === 1 ? [{ player: "b", kind: "Q", points: 3 }] : [];
+      return new Response(JSON.stringify(body), { status: 200, headers: { "content-range": `${offset}-${offset}/2` } });
+    });
+    const res = await getRoundSummary(cfg, 2026, 24);
+    expect(res.ok && res.rows.map((r) => r.player)).toEqual(["a", "b"]);
+    expect(spy).toHaveBeenCalledTimes(2);
   });
 });
 
@@ -113,6 +126,8 @@ describe("getHistory", () => {
       { match: /season_standings\?select=player&/, body: [{ player: "x" }], total: 17 },
       { match: /round_standings\?select=round,place/, body: [{ round: 24, place: 3 }] },
       { match: /round_standings\?select=round&/, body: [{ round: 24 }, { round: 24 }, { round: 24 }, { round: 22 }], total: 4 },
+      { match: /\/drivers\?/, body: [{ id: 7, code: null, surname: "Sargeant" }] },
+      { match: /\/teams\?/, body: [{ id: 191, name: "Red Bull" }] },
     ]);
     const d = await getHistory(cfg, "TOK", 2026, "Паддок");
     expect(d).toMatchObject({
@@ -122,7 +137,11 @@ describe("getHistory", () => {
       roundPlaces: [{ round: 24, place: 3, players: 3 }],
       countedRounds: [24, 22],
       titles: [{ season: 2026, points: 81, roundsPlayed: 1, roundsCounted: 1 }],
+      names: { drivers: [{ id: 7, code: "SAR", name: "Sargeant" }], teams: [{ id: 191, name: "Red Bull" }] },
     });
+    // Назви пілотів і команд — зі схеми f1 (публічна), лише id з моїх прогнозів.
+    expect((init(spy, /\/drivers\?/).headers as Record<string, string>)["accept-profile"]).toBe("f1");
+    expect(urls(spy).find((u) => u.includes("/drivers?"))).toContain("id=in.(7)");
     expect(d!.predictions.map((p) => [p.round, p.kind, p.points, p.breakdown?.dnfBonus ?? null])).toEqual([
       [24, "R", 20, 10],
       [24, "Q", 10, 10],

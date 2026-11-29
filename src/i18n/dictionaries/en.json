@@ -1841,7 +1841,12 @@
       "h": "Season {season} standings",
       "counted": "Rounds scored: {n}",
       "players": "players: {n}",
-      "minRounds": "players with {n}+ rounds compete for the title",
+      "minRounds": {
+        "one": "players with at least {n} round compete for the title",
+        "few": "players with at least {n} rounds compete for the title",
+        "many": "players with at least {n} rounds compete for the title",
+        "other": "players with at least {n} rounds compete for the title"
+      },
       "ties": "equal points share a place",
       "emptyBig": "The table appears after the first round with results.",
       "emptyNext": "The next round that counts is the {gp}. Predictions close {deadline} (your time).",
@@ -1906,7 +1911,8 @@
       "r": "Race",
       "total": "Total",
       "caption": "Round result: players' places and points",
-      "note": "“—” means no prediction for that part. Equal points share a place."
+      "note": "“—” means no prediction for that part; “…” means predicted but not scored yet. Equal points share a place.",
+      "pending": "not scored yet"
     },
     "history": {
       "h": "My season {season}",

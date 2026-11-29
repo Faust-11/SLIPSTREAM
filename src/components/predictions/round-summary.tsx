@@ -26,7 +26,15 @@ export function RoundSummary({ rows, me, text, locale, profileHref }: {
   const cap = useId();
   const ties = tiedCount(rows);
   const mine = me === null ? undefined : rows.find((r) => r.player === me);
-  const dash = (v: number | null) => (v === null ? "—" : v);
+  const cell = (v: number | null, pending: boolean) =>
+    v !== null ? v : pending ? (
+      <span title={t.pending}>
+        …<span className="sr-only"> ({t.pending})</span>
+      </span>
+    ) : (
+      "—"
+    );
+  const part = (v: number | null, pending: boolean) => (v !== null ? v : pending ? "…" : "—");
   return (
     <section className="pd-standings pd-summary" aria-labelledby="pd-summary-h">
       <div className="pd-st-head">
@@ -51,7 +59,7 @@ export function RoundSummary({ rows, me, text, locale, profileHref }: {
               <p>
                 <b className="pd-you-pts">{mine.total}</b>
                 <span>
-                  {plural(mine.total, locale, t.pointsWord)} · {fill(t.parts, { q: dash(mine.q), r: dash(mine.r) })}
+                  {plural(mine.total, locale, t.pointsWord)} · {fill(t.parts, { q: part(mine.q, mine.qPending), r: part(mine.r, mine.rPending) })}
                 </span>
               </p>
               <Link className="btn btn-ghost" href={profileHref}>
@@ -99,8 +107,8 @@ export function RoundSummary({ rows, me, text, locale, profileHref }: {
                         {r.player}
                         {isMe ? <span className="pd-you"> ({text.round.revealed.you})</span> : null}
                       </th>
-                      <td className="pd-num">{dash(r.q)}</td>
-                      <td className="pd-num">{dash(r.r)}</td>
+                      <td className="pd-num">{cell(r.q, r.qPending)}</td>
+                      <td className="pd-num">{cell(r.r, r.rPending)}</td>
                       <td className="pd-num pd-pts">{r.total}</td>
                     </tr>
                   );

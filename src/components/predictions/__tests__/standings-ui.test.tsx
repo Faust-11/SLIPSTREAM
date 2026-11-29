@@ -57,8 +57,8 @@ describe("SeasonBoard (/predictions)", () => {
     expect(within(body.at(-1)!).getByText("(ви)")).toBeInTheDocument();
     expect(main.getAllByTitle(text.standings.tie)).toHaveLength(2);
     expect(screen.getByText("Показати всіх: 17 гравців")).toBeInTheDocument();
-    // Решта без мого рядка (він уже вгорі): 17 − 10 − 1.
-    expect(within(tables[1]!).getAllByRole("row").slice(1)).toHaveLength(6);
+    // Повний список під «Показати всіх» — усі після першої десятки, з моїм рядком (рев'ю 29.11): 17 − 10.
+    expect(within(tables[1]!).getAllByRole("row").slice(1)).toHaveLength(7);
     // Сезон закінчився (24 з 24), титул ще не оформлено: лідери нарівно.
     expect(screen.getByText("Сезон 2026 · етапи завершено, титул ще не оформлено")).toBeInTheDocument();
     expect(screen.getByText(/Лідери нарівно/)).toBeInTheDocument();
@@ -93,16 +93,19 @@ describe("SeasonBoard (/predictions)", () => {
 
 describe("RoundSummary (/predictions/<етап>)", () => {
   const rows = [
-    { player: "apex", q: 30, r: 51, total: 81, place: 1 },
-    { player: "Паддок", q: 22, r: 53, total: 75, place: 2 },
-    { player: "solo", q: null, r: 12, total: 12, place: 3 },
+    { player: "apex", q: 30, r: 51, qPending: false, rPending: false, total: 81, place: 1 },
+    { player: "Паддок", q: 22, r: 53, qPending: false, rPending: false, total: 75, place: 2 },
+    { player: "solo", q: null, r: 12, qPending: false, rPending: false, total: 12, place: 3 },
+    { player: "later", q: 3, r: null, qPending: false, rPending: true, total: 3, place: 4 },
   ];
   it("«Ваш етап»: місце з N, очки й частини; посилання на розбір у профілі; «—» без прогнозу на частину", () => {
     render(<RoundSummary rows={rows} me="Паддок" text={text} locale="uk" profileHref="/uk/profile#r-24" />);
-    expect(screen.getByText("місце з 3")).toBeInTheDocument();
+    expect(screen.getByText("місце з 4")).toBeInTheDocument();
     expect(screen.getByText("очок · кваліфікація 22 + гонка 53")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: text.summary.toProfile })).toHaveAttribute("href", "/uk/profile#r-24");
     expect(screen.getByText("solo").closest("tr")).toHaveTextContent("—");
+    // Гонку ще не оцінено — «…», не «—» (рев'ю 29.11).
+    expect(within(screen.getByText("later").closest("tr")!).getByTitle(text.summary.pending)).toHaveTextContent("…");
     expect(screen.getByText("Паддок").closest("tr")).toHaveClass("pd-me");
   });
   it("ще ніхто не оцінений — пояснення, без таблиці; гість — без плашки «Ваш етап»", () => {
@@ -136,11 +139,12 @@ describe("ProfileHistory (/profile)", () => {
         points: 23,
         breakdown: { slots: [{ slot: 1, driver: 7, actual: 1, points: 10 }, { slot: 2, driver: 5, actual: 3, points: 1 }, { slot: 3, driver: null, actual: null, points: 0 }], podiumBonus: 0, top10Bonus: 0, dnfBonus: 10 },
       },
-      { round: 24, kind: "Q", picks: ten(7), dnfTeam: null, allFinish: false, points: 10, breakdown: { slots: [{ slot: 1, driver: 7, actual: 1, points: 10 }], podiumBonus: 0, top10Bonus: 0, dnfBonus: 0 } },
+      { round: 24, kind: "Q", picks: ten(7, 99), dnfTeam: null, allFinish: false, points: 10, breakdown: { slots: [{ slot: 1, driver: 7, actual: 1, points: 10 }, { slot: 2, driver: 99, actual: null, points: 0 }], podiumBonus: 0, top10Bonus: 0, dnfBonus: 0 } },
     ],
     roundPlaces: [{ round: 24, place: 3, players: 17 }],
     countedRounds: [24, 23],
     titles: [],
+    names: { drivers: [{ id: 99, code: "SAR", name: "Sargeant" }], teams: [] },
     ...over,
   });
   const mount = () => render(<ProfileHistory text={text} locale="uk" year={2026} seasons={seasons} drivers={drivers} teams={teams} upcoming={[]} />);
@@ -161,6 +165,8 @@ describe("ProfileHistory (/profile)", () => {
     expect(within(race).getByText("NOR").closest("tr")).toHaveTextContent("у десятці");
     expect(within(race).getByText("«Не фінішує»: Haas").closest("tr")).toHaveTextContent("+10");
     expect(screen.getByText("титулів поки немає")).toBeInTheDocument();
+    // Пілота вже немає на сітці — код з бази (names), а не «невідомо».
+    expect(within(r24).getByRole("table", { name: /^Кваліфікація/ })).toHaveTextContent("SAR");
   });
   it("ще не оцінено: пояснення замість плиток; збій — повідомлення", async () => {
     serve(history({ standing: null, predictions: [], roundPlaces: [], countedRounds: [] }));

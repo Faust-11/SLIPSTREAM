@@ -213,8 +213,8 @@ describe("підсумок етапу (фаза 9d)", () => {
         deadline: new Date(T0 - 3600_000).toISOString(),
         revealed: [],
         summary: [
-          { player: "Max", q: 10, r: 20, total: 30, place: 1 },
-          { player: "Other", q: 5, r: null, total: 5, place: 2 },
+          { player: "Max", q: 10, r: 20, qPending: false, rPending: false, total: 30, place: 1 },
+          { player: "Other", q: 5, r: null, qPending: false, rPending: false, total: 5, place: 2 },
         ],
       });
     const { container } = mount();

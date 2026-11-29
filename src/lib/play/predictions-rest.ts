@@ -1,7 +1,6 @@
 import "server-only";
 import type { PlayConfig } from "./config";
 import { isRowId, normalizePicks, REVEALED_LIMIT, type Picks, type PredictionInput, type PredictionKind } from "./predictions";
-import { rankRound, type RoundRow } from "./standings";
 
 /**
  * PostgREST схеми play для прогнозів. Запис — лише через play.save_prediction від імені гравця (його access-токен у
@@ -154,29 +153,3 @@ export async function getRevealed(cfg: PlayConfig, year: number, round: number, 
   return { ok: true, rows: [...lists.Q, ...lists.R] };
 }
 
-/**
- * Підсумок етапу (фаза 9d): очки кожного гравця за кваліфікацію й гонку та місце за сумою. З того самого публічного
- * подання revealed_predictions (лише після дедлайну), лише оцінені рядки — без прогнозів, тож легше за таблиці вище.
- * Сума й місце — як у play.round_standings (rank() за сумою; заблоковані відфільтровані поданням). Сторінками по 1000
- * (PostgREST обрізає на max-rows); понад 5 000 рядків — збій, а не мовчки неповна таблиця.
- */
-export async function getRoundSummary(cfg: PlayConfig, year: number, round: number): Promise<{ ok: true; rows: RoundRow[] } | { ok: false }> {
-  const PAGE = 1000;
-  const scored: { player: string; kind: PredictionKind; points: number }[] = [];
-  for (let page = 0; page < 5; page++) {
-    const list = await rows(
-      await call(
-        cfg,
-        `revealed_predictions?select=player,kind,points&season_year=eq.${year}&round=eq.${round}&points=not.is.null&order=id.asc&limit=${PAGE}&offset=${page * PAGE}`,
-        { method: "GET", token: null },
-      ),
-    );
-    if (!list) return { ok: false };
-    for (const r of list) {
-      const kind = kindOf(r.kind);
-      if (kind && typeof r.player === "string" && typeof r.points === "number" && Number.isFinite(r.points)) scored.push({ player: r.player, kind, points: r.points });
-    }
-    if (list.length < PAGE) return { ok: true, rows: rankRound(scored) };
-  }
-  return { ok: false };
-}
