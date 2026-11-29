@@ -25,14 +25,26 @@ describe("rankRound: як rank() у play.round_standings", () => {
       { player: "c", kind: "Q", points: 5 },
     ]);
     expect(rows).toEqual([
-      { player: "a", q: null, r: 30, total: 30, place: 1 },
-      { player: "b", q: 10, r: 20, total: 30, place: 1 },
-      { player: "c", q: 5, r: null, total: 5, place: 3 },
+      { player: "a", q: null, r: 30, qPending: false, rPending: false, total: 30, place: 1 },
+      { player: "b", q: 10, r: 20, qPending: false, rPending: false, total: 30, place: 1 },
+      { player: "c", q: 5, r: null, qPending: false, rPending: false, total: 5, place: 3 },
     ]);
     expect(tiedCount(rows).get(1)).toBe(2);
   });
-  it("порожньо — порожньо", () => {
+  it("порожньо — порожньо; нічого ще не оцінено — теж порожньо (підсумку ще нема)", () => {
     expect(rankRound([])).toEqual([]);
+    expect(rankRound([{ player: "a", kind: "Q", points: null }])).toEqual([]);
+  });
+  it("кваліфікацію оцінено, гонку ще ні (рев'ю 29.11): гонка — «ще не оцінено», а не «прогнозу не було»", () => {
+    const rows = rankRound([
+      { player: "a", kind: "Q", points: 21 },
+      { player: "a", kind: "R", points: null },
+      { player: "b", kind: "R", points: null },
+    ]);
+    expect(rows).toEqual([
+      { player: "a", q: 21, r: null, qPending: false, rPending: true, total: 21, place: 1 },
+      { player: "b", q: null, r: null, qPending: false, rPending: true, total: 0, place: 2 },
+    ]);
   });
 });
 

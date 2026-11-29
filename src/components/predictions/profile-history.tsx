@@ -182,7 +182,7 @@ export function ProfileHistory({ text, locale, year, seasons, drivers, teams, up
                           const p = mine[kind];
                           if (!p) return null;
                           return p.breakdown && p.points !== null ? (
-                            <Slots key={kind} p={p} text={text} locale={locale} drivers={drivers} teams={teams} />
+                            <Slots key={kind} p={p} text={text} locale={locale} drivers={drivers} teams={teams} names={data.names ?? { drivers: [], teams: [] }} />
                           ) : (
                             <p className="pd-meta" key={kind}>
                               {fill(h.notScored, { kind: text.round.kinds[kind].h })}
@@ -220,11 +220,19 @@ export function ProfileHistory({ text, locale, year, seasons, drivers, teams, up
 }
 
 /** Розбір одного виду: слот → мій вибір → фактичне місце → як зараховано → очки; далі бонуси. */
-function Slots({ p, text, locale, drivers, teams }: { p: HistoryPrediction; text: PredictionsText; locale: Locale; drivers: PickDriver[]; teams: PickTeam[] }) {
+function Slots({ p, text, locale, drivers, teams, names }: {
+  p: HistoryPrediction;
+  text: PredictionsText;
+  locale: Locale;
+  drivers: PickDriver[];
+  teams: PickTeam[];
+  names: HistoryApi["names"];
+}) {
   const h = text.history;
   const b = p.breakdown!;
-  const byId = new Map(drivers.map((d) => [d.id, d]));
-  const teamName = (id: number) => teams.find((t) => t.id === id)?.name ?? text.round.goneTeam;
+  // Спершу поточна сітка (прізвище мовою сторінки), далі — назви з бази для тих, кого на сітці вже немає.
+  const byId = new Map<number, { code: string; name: string }>([...names.drivers.map((d) => [d.id, d] as const), ...drivers.map((d) => [d.id, d] as const)]);
+  const teamName = (id: number) => teams.find((t) => t.id === id)?.name ?? names.teams.find((t) => t.id === id)?.name ?? text.round.goneTeam;
   const label = `${text.round.kinds[p.kind].h} · ${fill(plural(p.points!, locale, text.points), { n: p.points! })}`;
   const signed = (n: number) => (n > 0 ? `+${n}` : "0");
   const bonuses: { t: string; v: number }[] = [

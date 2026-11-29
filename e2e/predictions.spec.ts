@@ -513,9 +513,9 @@ test.describe("таблиці гри (фаза 9d)", () => {
     closed: false,
   };
   const summary = [
-    { player: "apex_hunter", q: 30, r: 51, total: 81, place: 1 },
-    { player: "Паддок", q: 22, r: 53, total: 75, place: 2 },
-    { player: "solo", q: null, r: 12, total: 12, place: 3 },
+    { player: "apex_hunter", q: 30, r: 51, qPending: false, rPending: false, total: 81, place: 1 },
+    { player: "Паддок", q: 22, r: 53, qPending: false, rPending: false, total: 75, place: 2 },
+    { player: "solo", q: null, r: 12, qPending: false, rPending: false, total: 12, place: 3 },
   ];
 
   test("список: справжній API (порожньо) — пояснення й кнопка; зал слави «гра стартує»; відповідь з кешем ISR, без даних гравця", async ({ page }) => {

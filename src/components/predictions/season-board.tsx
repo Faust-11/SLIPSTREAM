@@ -74,7 +74,7 @@ export function SeasonBoard({ text, locale, year, done, total, upcoming }: {
           <h2 className="au-h" id="pd-table-h">
             {fill(s.h, { season })}
           </h2>
-          {data && data.rows.length > 0 ? <Meta data={data} text={text} /> : null}
+          {data && data.rows.length > 0 ? <Meta data={data} text={text} locale={locale} /> : null}
         </div>
         {data === null ? (
           failed ? (
@@ -111,12 +111,12 @@ export function SeasonBoard({ text, locale, year, done, total, upcoming }: {
   );
 }
 
-function Meta({ data, text }: { data: StandingsApi; text: PredictionsText }) {
+function Meta({ data, text, locale }: { data: StandingsApi; text: PredictionsText; locale: Locale }) {
   const s = text.standings;
   return (
     <p className="pd-meta">
       {rich(s.counted, { n: <b>{data.roundsCounted}</b> })} · {rich(s.players, { n: <b>{data.rows.length}</b> })}
-      {data.roundsCounted > 1 ? <> · {rich(s.minRounds, { n: <b>{data.minRounds}</b> })}</> : null} · {s.ties}
+      {data.roundsCounted > 1 ? <> · {rich(plural(data.minRounds, locale, s.minRounds), { n: <b>{data.minRounds}</b> })}</> : null} · {s.ties}
     </p>
   );
 }
@@ -130,9 +130,11 @@ function Tower({ data, me, text, locale }: { data: StandingsApi; me: string | nu
   const ties = tiedCount(rows);
   const titles = titlesBy(data.champions);
   const visible = rows.slice(0, TOWER_LIMIT);
-  const mine = me === null ? undefined : rows.find((r) => r.player === me);
-  const mineHidden = mine !== undefined && !visible.includes(mine);
-  const rest = rows.slice(TOWER_LIMIT).filter((r) => r !== mine);
+  const mineAt = me === null ? -1 : rows.findIndex((r) => r.player === me);
+  const mine = mineAt >= TOWER_LIMIT ? rows[mineAt] : undefined;
+  // «· · ·» — лише коли між першими 10 і моїм рядком справді є пропущені; повний список під «Показати всіх» — з моїм рядком.
+  const gap = mineAt > TOWER_LIMIT;
+  const rest = rows.slice(TOWER_LIMIT);
   const caption = fill(s.h, { season: data.season });
 
   const head = (
@@ -215,11 +217,13 @@ function Tower({ data, me, text, locale }: { data: StandingsApi; me: string | nu
           <thead>{head}</thead>
           <tbody>
             {visible.map((r, i) => tr(r, `v${i}`))}
-            {mineHidden && mine ? (
+            {mine ? (
               <>
-                <tr className="pd-skip" aria-hidden="true">
-                  <td colSpan={wide ? 6 : 4}>· · ·</td>
-                </tr>
+                {gap ? (
+                  <tr className="pd-skip" aria-hidden="true">
+                    <td colSpan={wide ? 6 : 4}>· · ·</td>
+                  </tr>
+                ) : null}
                 {tr(mine, "me")}
               </>
             ) : null}

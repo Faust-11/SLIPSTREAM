@@ -26,8 +26,11 @@ export type StandingsApi = {
   closed: boolean;
 };
 
-/** Рядок підсумку етапу: очки за кваліфікацію й гонку (null — прогнозу на цю частину не було чи його ще не оцінено). */
-export type RoundRow = { player: string; q: number | null; r: number | null; total: number; place: number };
+/**
+ * Рядок підсумку етапу: очки за кваліфікацію й гонку. null — прогнозу на цю частину не було; qPending/rPending — прогноз є, але
+ * ще не оцінений (play.score_round оцінює кожен вид, щойно є його результати: кваліфікацію можуть оцінити раніше за гонку).
+ */
+export type RoundRow = { player: string; q: number | null; r: number | null; qPending: boolean; rPending: boolean; total: number; place: number };
 
 /** Розбір очок прогнозу (play.scores.breakdown, 0015). actual: null — пілот не класифікований / немає в результатах. */
 export type SlotScore = { slot: number; driver: number | null; actual: number | null; points: number };
@@ -56,6 +59,8 @@ export type HistoryApi = {
   /** Етапи сезону, на які в грі оцінено хоч один прогноз (для рядків «прогнозу не було»); [] — не вдалося прочитати. */
   countedRounds: number[];
   titles: { season: number; points: number; roundsPlayed: number; roundsCounted: number }[];
+  /** Назви з бази для пілотів і команд моїх прогнозів — для тих, кого вже немає на сітці (заміни в сезоні, минулий сезон). */
+  names: { drivers: { id: number; code: string; name: string }[]; teams: { id: number; name: string }[] };
 };
 
 export const minRoundsFor = (counted: number) => Math.ceil(counted / 2);
@@ -70,16 +75,23 @@ export function chooseSeason(calendarYear: number, latestScored: number | null, 
   return calendarYear;
 }
 
-/** Місця за сумою: однакова сума — однакове місце (1, 1, 3), як rank() у play.season_standings. Порядок — місце, потім ім'я. */
-export function rankRound(rows: { player: string; kind: "Q" | "R"; points: number }[]): RoundRow[] {
-  const by = new Map<string, { q: number | null; r: number | null }>();
+/**
+ * Місця за сумою оцінених частин: однакова сума — однакове місце (1, 1, 3), як rank() у play.round_standings. points: null —
+ * прогноз ще не оцінений. Жодної оціненої частини в етапі — порожньо (підсумку ще нема). Порядок — місце, потім ім'я.
+ */
+export function rankRound(rows: { player: string; kind: "Q" | "R"; points: number | null }[]): RoundRow[] {
+  if (!rows.some((x) => x.points !== null)) return [];
+  const by = new Map<string, { q: number | null; r: number | null; qPending: boolean; rPending: boolean }>();
   for (const x of rows) {
-    const cur = by.get(x.player) ?? { q: null, r: null };
-    if (x.kind === "Q") cur.q = (cur.q ?? 0) + x.points;
+    const cur = by.get(x.player) ?? { q: null, r: null, qPending: false, rPending: false };
+    if (x.kind === "Q") {
+      if (x.points === null) cur.qPending = true;
+      else cur.q = (cur.q ?? 0) + x.points;
+    } else if (x.points === null) cur.rPending = true;
     else cur.r = (cur.r ?? 0) + x.points;
     by.set(x.player, cur);
   }
-  const list = [...by].map(([player, v]) => ({ player, q: v.q, r: v.r, total: (v.q ?? 0) + (v.r ?? 0) }));
+  const list = [...by].map(([player, v]) => ({ player, ...v, total: (v.q ?? 0) + (v.r ?? 0) }));
   list.sort((a, b) => b.total - a.total || cmpName(a.player, b.player));
   let place = 0;
   return list.map((x, i) => {

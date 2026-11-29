@@ -1,11 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const session = vi.hoisted(() => ({ currentPlayer: vi.fn() }));
-const rest = vi.hoisted(() => ({ getDeadline: vi.fn(), getMyPredictions: vi.fn(), getRevealed: vi.fn(), getRoundSummary: vi.fn(), savePrediction: vi.fn() }));
+const rest = vi.hoisted(() => ({ getDeadline: vi.fn(), getMyPredictions: vi.fn(), getRevealed: vi.fn(), savePrediction: vi.fn() }));
+const standings = vi.hoisted(() => ({ getRoundSummary: vi.fn() }));
 const profile = vi.hoisted(() => ({ getProfile: vi.fn() }));
 vi.mock("@/lib/play/session", () => session);
 vi.mock("@/lib/play/predictions-rest", () => rest);
 vi.mock("@/lib/play/rest", () => profile);
+vi.mock("@/lib/play/standings-rest", () => standings);
 
 import { GET, POST } from "../route";
 
@@ -24,10 +26,10 @@ const form = { year: 2026, round: 22, kind: "R", picks, dnfTeam: 191, allFinish:
 beforeEach(() => {
   vi.stubEnv("SUPABASE_URL", CFG.url);
   vi.stubEnv("SUPABASE_ANON_KEY", CFG.key);
-  Object.values({ ...session, ...rest, ...profile }).forEach((f) => f.mockReset());
+  Object.values({ ...session, ...rest, ...profile, ...standings }).forEach((f) => f.mockReset());
   session.currentPlayer.mockResolvedValue({ cfg: CFG, user: null, unavailable: false });
   rest.getDeadline.mockResolvedValue({ ok: true, deadline: new Date(Date.now() + 3600_000).toISOString() });
-  rest.getRoundSummary.mockResolvedValue({ ok: true, rows: [] });
+  standings.getRoundSummary.mockResolvedValue({ ok: true, rows: [] });
 });
 
 describe("GET — стан етапу", () => {
