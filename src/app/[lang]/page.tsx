@@ -237,6 +237,7 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
               <HmCountdown
                 rounds={page.upcoming}
                 shown={next.round}
+                endAt={raceEndAt(next.raceAt, next.raceTimed)}
                 labels={{
                   label: dict.calendarPage.countdownLabel,
                   days: dict.calendarPage.days,
@@ -244,6 +245,7 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
                   minutes: dict.calendarPage.minutes,
                   seconds: dict.calendarPage.seconds,
                   started: fill(dict.calendarPage.raceStarted, { round: next.round }),
+                  live: fill(t.raceLive, { round: next.round }),
                   then: t.countdownThen,
                 }}
               />
