@@ -6,7 +6,13 @@ export const CODE_PINNED: Record<string, string> = {
   "suzuka-1989": "головна сторінка (src/app/[lang]/page.tsx)",
   "jerez-1997": "головна сторінка (src/app/[lang]/page.tsx)",
   "singapore-2008": "головна сторінка і перевірка Lighthouse (src/app/[lang]/page.tsx, scripts/lighthouse*.mjs)",
-  "spygate-2007": "публічні автотести (e2e/stories.spec.ts)",
+  "senna-donington-1993": "головна сторінка (src/app/[lang]/page.tsx)",
+  "spygate-2007": "головна сторінка і публічні автотести (src/app/[lang]/page.tsx, e2e/stories.spec.ts)",
+  "indianapolis-2005": "головна сторінка (src/app/[lang]/page.tsx)",
+  "panis-monaco-1996": "головна сторінка (src/app/[lang]/page.tsx)",
+  "gasly-monza-2020": "головна сторінка (src/app/[lang]/page.tsx)",
+  "benetton-1994": "головна сторінка (src/app/[lang]/page.tsx)",
+  "f1-tech-revolutions": "головна сторінка (src/app/[lang]/page.tsx)",
 };
 
 /**
