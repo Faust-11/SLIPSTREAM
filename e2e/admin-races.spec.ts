@@ -14,27 +14,27 @@ async function login(page: Page) {
   await page.getByRole("link", { name: "Гонки", exact: true }).click();
 }
 
-test("сезон: етапи з хайлайтами й без; офіційне відео — PR у race-videos.json; чужий канал і не-YouTube — відмова", async ({ page }) => {
+test("сезон: етапи з хайлайтами; офіційне відео — PR у race-videos.json; чужий канал і не-YouTube — відмова", async ({ page }) => {
   await login(page);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Гонки");
   const rows = page.locator(".ad-races li");
   await expect(rows).toHaveCount(23);
-  await expect(page.locator("#ad-season")).toContainText("хайлайти 20 з 20");
+  await expect(page.locator("#ad-season")).toContainText("хайлайти 23 з 20");
 
-  const next = rows.nth(20); // етап 21 — ще без відео
+  const next = rows.nth(20); // етап 21 (у фікстурі ще не відбувся, відео вже є — «Замінити»)
   await next.getByRole("textbox").fill("https://youtu.be/OFFICIAL001");
-  await next.getByRole("button", { name: "Поставити" }).click();
+  await next.getByRole("button", { name: "Замінити" }).click();
   await expect(page.getByRole("status")).toContainText("Хайлайт поставлено");
   const pr = await (await page.request.get(`${FAKE}/__last-pr?has=${encodeURIComponent("2026/21")}`)).json();
   expect(pr.title).toBe("Хайлайт · 2026/21: Race Highlights | 2026 Las Vegas Grand Prix");
   expect(pr.paths).toEqual(["src/data/curated/race-videos.json"]);
 
   await page.locator(".ad-races li").nth(20).getByRole("textbox").fill("https://www.youtube.com/watch?v=OTHERCHAN01");
-  await page.locator(".ad-races li").nth(20).getByRole("button", { name: "Поставити" }).click();
+  await page.locator(".ad-races li").nth(20).getByRole("button", { name: "Замінити" }).click();
   await expect(page.getByRole("status")).toContainText("не з офіційного каналу FORMULA 1");
 
   await page.locator(".ad-races li").nth(20).getByRole("textbox").fill("https://vimeo.com/123456");
-  await page.locator(".ad-races li").nth(20).getByRole("button", { name: "Поставити" }).click();
+  await page.locator(".ad-races li").nth(20).getByRole("button", { name: "Замінити" }).click();
   await expect(page.getByRole("status")).toContainText("не схоже на посилання YouTube");
 });
 
