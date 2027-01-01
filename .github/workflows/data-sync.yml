@@ -1,7 +1,7 @@
 name: Data sync
 
 # Бойова база (Supabase, схема f1): міграції → дамп Jolpica (якщо новий) → кураторські дані → доливка гонок
-# після дампу з API → перевірка й публікація подань → перезбірка сайту (deploy hook Vercel). Секрети — у GitHub (вставляє власник):
+# після дампу з API → перевірка й публікація подань → перезбірка сайту, якщо дані змінились (deploy hook Vercel). Секрети — у GitHub (вставляє власник):
 #   DATABASE_URL        — Supabase → Connect → Session pooler (роль postgres);
 #   VERCEL_DEPLOY_HOOK  — Vercel → Settings → Git → Deploy Hooks (гілка main).
 on:
@@ -21,6 +21,8 @@ concurrency:
 
 permissions:
   contents: read
+  # Стан останньої збірки Vercel (крок «Чи потрібна перезбірка»).
+  statuses: read
 
 jobs:
   gate:
@@ -99,7 +101,34 @@ jobs:
         run: python scripts/db/rls_smoke.py
       - name: Замір після (приріст, таблиці Predictor без змін, ліміт 500 МБ)
         run: python scripts/db/measure_live.py after "$RUNNER_TEMP/db-before.json"
+      # Кожна збірка обнуляє кеш усіх сторінок (5 тис.+) і займає місце в Deployment Storage, тож без змін не збираємо (01.01.2027:
+      # сайт стояв місяць через ліміт Fast Origin Transfer). Відбиток запам'ятовуємо лише після прийнятого deploy hook; немає запису
+      # (перший раз, кеш витіснено), остання збірка не success або запуск вручну — збираємо.
+      - name: Відбиток даних
+        id: data
+        run: |
+          fp=$(python scripts/db/data_fingerprint.py)
+          echo "fp=$fp" >> "$GITHUB_OUTPUT"
+          echo "$fp" > site-data.txt
+      - name: Чи вже зібрано з цими даними
+        id: built
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: site-data.txt
+          key: site-data-${{ github.sha }}-${{ steps.data.outputs.fp }}
+      - name: Чи потрібна перезбірка
+        id: need
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILT: ${{ steps.built.outputs.cache-hit }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          state=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/status" --jq '[.statuses[] | select(.context == "Vercel")][0].state // "none"' || echo unknown)
+          if [ "$EVENT" = schedule ] && [ "$BUILT" = true ] && [ "$state" = success ]; then rebuild=false; else rebuild=true; fi
+          echo "подія: $EVENT; дані вже зібрано: ${BUILT:-false}; остання збірка Vercel: $state → перезбірка: $rebuild"
+          echo "rebuild=$rebuild" >> "$GITHUB_OUTPUT"
       - name: Перезбірка сайту
+        if: steps.need.outputs.rebuild == 'true'
         env:
           VERCEL_DEPLOY_HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK }}
         run: |
@@ -110,6 +139,12 @@ jobs:
           code=$(curl -sS -o hook.json -w '%{http_code}' -X POST "$VERCEL_DEPLOY_HOOK" || echo 000)
           echo "deploy hook: HTTP $code $(head -c 300 hook.json 2>/dev/null)"
           test "$code" -ge 200 && test "$code" -lt 300
+      - name: Запам'ятати зібрані дані
+        if: steps.need.outputs.rebuild == 'true' && steps.built.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: site-data.txt
+          key: site-data-${{ github.sha }}-${{ steps.data.outputs.fp }}
       - name: Збій підрахунку очків прогнозів
         if: steps.play_score.outcome == 'failure'
         run: |

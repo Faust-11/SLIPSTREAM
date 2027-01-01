@@ -87,6 +87,19 @@ jobs:
         run: |
           python -c "import os, psycopg; c = psycopg.connect(os.environ['DATABASE_URL'], autocommit=True); c.execute(open('supabase/migrations/0016_play_delete_account.sql').read()); r = c.execute(\"select (select count(*) from pg_indexes where schemaname='play' and indexname='profiles_nick_key_idx'), (select count(*) from information_schema.columns where table_schema='play' and table_name='profiles' and column_name='nick_key'), (select count(*) from pg_constraint where conname='profiles_nick_chk')\").fetchone(); assert r == (1, 1, 1), r; print('0016 повторно: ок', r)"
           python scripts/db/rls_smoke.py
+      # data-sync.yml перезбирає сайт лише за новим відбитком: повторне оновлення подань його не змінює, зміна даних — змінює.
+      - name: Відбиток даних
+        run: |
+          fp() { python scripts/db/data_fingerprint.py; }
+          q() { python -c "import os, sys, psycopg; psycopg.connect(os.environ['DATABASE_URL'], autocommit=True).execute(sys.argv[1])" "$1"; }
+          a=$(time fp)
+          q "select f1.refresh_derived()"
+          q "update f1.data_loads set loaded_at = now()"
+          test "$(fp)" = "$a" || { echo "відбиток змінився без зміни даних"; exit 1; }
+          q "update f1.results set points = points + 1 where id = (select min(id) from f1.results where points is not null)"
+          test "$(fp)" != "$a" || { echo "відбиток не помітив зміни результату"; exit 1; }
+          q "update f1.results set points = points - 1 where id = (select min(id) from f1.results where points is not null)"
+          test "$(fp)" = "$a" || { echo "відбиток не повернувся"; exit 1; }
       - name: Фікстура для сайту (unit/e2e) — артефакт
         run: python scripts/db/export_fixture.py db-fixture
       # Бойовий порядок data-sync.yml: завантажувачі не оновлюють подання, check_live --publish — лише після перевірки.
