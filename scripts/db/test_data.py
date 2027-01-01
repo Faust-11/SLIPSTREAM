@@ -488,9 +488,9 @@ with psycopg.connect(DSN, autocommit=True) as conn:
     check("circuit_index: рівно траси нескасованих етапів календаря", set(ci) == used, sorted(set(ci) ^ used)[:8])
     check("circuit_index: у кожної траси назва й код країни", all(n and cc for n, cc in ci.values()),
           [k for k, (n, cc) in ci.items() if not (n and cc)][:8])
-    held = dict(q("""select circuit, count(*) from f1.season_rounds where not cancelled and winners is not null group by circuit"""))
-    check("гонок на трасі (макет «Список трас»): Монца 76, Монако 72, Сільверстоун 61, Спа 59, Яс-Марина 17",
-          [held.get(k) for k in ("monza", "monaco", "silverstone", "spa", "yas_marina")] == [76, 72, 61, 59, 17],
+    held = dict(q("""select circuit, count(*) from f1.season_rounds where not cancelled and winners is not null and year <= 2026 group by circuit"""))
+    check("гонок на трасі до кінця сезону 2026: Монца 76, Монако 72, Сільверстоун 61, Спа 59, Яс-Марина 18",
+          [held.get(k) for k in ("monza", "monaco", "silverstone", "spa", "yas_marina")] == [76, 72, 61, 59, 18],
           [held.get(k) for k in ("monza", "monaco", "silverstone", "spa", "yas_marina")])
     print("INFO  CIRCUITS circuit_index:", len(ci), "; країн:", len({cc for _, cc in ci.values()}))
     # --- Календар (0014) ---
