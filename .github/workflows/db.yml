@@ -104,13 +104,28 @@ jobs:
         run: python scripts/db/export_fixture.py db-fixture
       # Бойовий порядок data-sync.yml: завантажувачі не оновлюють подання, check_live --publish — лише після перевірки.
       # Сценарій збою: новий дамп очистив доливку, а доливка не відпрацювала → публікація має відкотитись.
+      # У міжсезоння дамп уже має всі етапи, тож результат останньої гонки прибираємо самі (drop_last) — і для еталона, і після дампу.
       - name: Публікація лише перевірених даних (як на бою)
         env:
           F1_DEFER_REFRESH: "1"
         run: |
           snap() { python -c "import os, psycopg; print(psycopg.connect(os.environ['DATABASE_URL']).execute(\"select md5(string_agg(t::text, '|' order by id)) || (select last_round::text from f1.site_meta) from f1.team_index t\").fetchone()[0])"; }
+          drop_last() { python - <<'PY'
+          import os, psycopg
+          with psycopg.connect(os.environ["DATABASE_URL"]) as c:
+              last = c.execute("select current_season, last_round from f1.site_meta").fetchone()
+              n = c.execute("delete from f1.results where session_id in (select s.id from f1.sessions s join f1.rounds r on r.id = s.round_id where s.type = 'R' and r.season_year = %s and r.number = %s)", last).rowcount
+              for t in ("driver_standings", "team_standings"):
+                  c.execute(f"delete from f1.{t} where season_year = %s and round_number = %s", last)
+              print(f"прибрано гонку {last[0]}/{last[1]}: {n} результатів")
+          PY
+          }
+          drop_last
+          python scripts/jolpica/topup_api.py
+          python scripts/db/check_live.py --publish
           published=$(snap)
           python scripts/jolpica/load_dump.py --zip dump_csv.zip
+          drop_last
           if python scripts/db/check_live.py --publish; then echo "очікували FAIL: доливку очищено"; exit 1; fi
           test "$(snap)" = "$published" || { echo "подання змінились попри ROLLBACK"; exit 1; }
           python scripts/jolpica/topup_api.py
