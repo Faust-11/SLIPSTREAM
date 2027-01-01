@@ -119,6 +119,7 @@ export function MobileMenu({
                 <li key={item.key}>
                   <Link
                     href={item.href}
+                    prefetch={false}
                     aria-current={active === item.key ? "page" : undefined}
                     className={
                       item.accent === "yellow" ? "is-accent" : undefined

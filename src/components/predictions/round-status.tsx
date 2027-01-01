@@ -57,7 +57,7 @@ export function RoundAction({ deadlineAt, href, text, loginHref }: { deadlineAt:
     );
   }
   return (
-    <Link className={closed ? "btn btn-ghost au-btn" : "btn au-btn"} href={href}>
+    <Link className={closed ? "btn btn-ghost au-btn" : "btn au-btn"} href={href} prefetch={false}>
       {closed ? text.view : text.make}
     </Link>
   );
