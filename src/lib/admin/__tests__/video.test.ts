@@ -37,11 +37,13 @@ describe("checkOfficial", () => {
 });
 
 describe("applyVideo — на справжньому race-videos.json", () => {
-  const current = readFileSync(VIDEOS_PATH, "utf8");
+  // Без етапу 21 — незалежно від того, чи є він уже у файлі.
+  const current = applyVideo(readFileSync(VIDEOS_PATH, "utf8"), "2026/21", null);
   it("новий етап — на своєму місці (числовий порядок), змінено лише рядки цього запису", () => {
     const next = applyVideo(current, "2026/21", { id: "abcdefghijk", title: "Race Highlights | 2026 Las Vegas Grand Prix", hd: true });
     const keys = Object.keys(JSON.parse(next).videos);
-    expect(keys.slice(-2)).toEqual(["2026/20", "2026/21"]);
+    const at = keys.indexOf("2026/21");
+    expect(keys.slice(at - 1, at + 2)).toEqual(["2026/20", "2026/21", "2026/22"]);
     expect(next.split("\n").length - current.split("\n").length).toBe(5); // «"2026/21": {», 3 поля, «}»
     expect(applyVideo(next, "2026/21", null)).toBe(current);
   });
