@@ -129,7 +129,7 @@ export default async function PredictionsPage({ params }: Props) {
                           {r.sprint ? <span className="pd-chip">{t.sprint}</span> : null}
                         </p>
                         <h3 className="display">
-                          <Link href={href}>{r.gp}</Link>
+                          <Link href={href} prefetch={false}>{r.gp}</Link>
                         </h3>
                         <p className="au-hint">
                           {r.place}

@@ -13,6 +13,9 @@ export function MainNav({ items, label }: { items: readonly MenuItem[]; label: s
           <li key={item.key}>
             <Link
               href={item.href}
+              // Меню є на кожній сторінці: передзавантаження 10 розділів з кожного перегляду — це читання ISR і
+              // Fast Origin Transfer (ліміт Hobby 10 ГБ; 02.12.2026 через нього сайт стояв місяць).
+              prefetch={false}
               aria-current={active === item.key ? "page" : undefined}
               className={item.accent === "yellow" ? "is-accent" : undefined}
             >
